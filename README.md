@@ -4,7 +4,7 @@ A precedent finder for Formula 1 stewards' decisions: ask about an incident, get
 decisions, the penalties given, and whether they were consistent — every answer cited to FIA
 document numbers and regulation articles.
 
-> Non-commercial portfolio project. Not affiliated with, endorsed by, or connected to Formula 1,
+> Non-commercial project. Not affiliated with, endorsed by, or connected to Formula 1,
 > the FIA, or any team. "Formula 1" and "F1" are trademarks of Formula One Licensing B.V.
 > Source documents are published by the FIA at fia.com.
 

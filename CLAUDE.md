@@ -2,7 +2,7 @@
 
 RAG precedent finder over FIA Formula 1 documents. Answers "find incidents like X; what
 penalties were given; was it consistent?" with exact FIA document numbers and rule articles.
-Portfolio project for AI engineering roles (Advanced RAG). Non-commercial; no F1 logos.
+Open, non-commercial project meant for public use. No F1 logos.
 
 ## Naming
 - Repo and Python package: `undercut`. Keep "F1"/"Formula 1" out of the project *name*
@@ -21,7 +21,7 @@ Portfolio project for AI engineering roles (Advanced RAG). Non-commercial; no F1
 - FastAPI, SQLAlchemy 2.0 + Alembic (`api/migrations`), Postgres + pgvector, Postgres FTS
   (generated `tsv` columns + GIN), Redis (caching / jobs later).
 - LangChain for LLM structured output, later LangGraph. **Hand-written, not
-  delegated to LangChain:** article chunker, decisions schema + SQL, keyword search, eval harness.
+  delegated to LangChain** (so the core logic stays transparent and testable): article chunker, decisions schema + SQL, keyword search, eval harness.
 - Schema lives in `api/src/undercut/models.py`; migrations mirror it. `embedding` columns
   have no fixed dimension until the embedding model is chosen.
 
