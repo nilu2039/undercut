@@ -5,7 +5,7 @@ Keyword search uses a generated `tsv` column per table (Postgres full-text searc
 the HNSW index get added once the embedding model is picked.
 """
 
-from datetime import date, datetime, time
+import datetime as dt
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -47,7 +47,7 @@ class RegulationChunk(Base):
     title: Mapped[str | None] = mapped_column(Text)
     text: Mapped[str] = mapped_column(Text)
     issue: Mapped[int] = mapped_column(Integer)
-    issue_date: Mapped[date | None] = mapped_column(Date)
+    issue_date: Mapped[dt.date | None] = mapped_column(Date)
     source_pdf: Mapped[str] = mapped_column(Text)
     embedding = mapped_column(Vector(), nullable=True)
     tsv = mapped_column(
@@ -72,7 +72,7 @@ class RegulationChange(Base):
     change_type: Mapped[str] = mapped_column(String(16))  # added | removed | modified
     old_text: Mapped[str | None] = mapped_column(Text)
     new_text: Mapped[str | None] = mapped_column(Text)
-    effective_date: Mapped[date | None] = mapped_column(Date)
+    effective_date: Mapped[dt.date | None] = mapped_column(Date)
 
 
 class Decision(Base):
@@ -90,8 +90,9 @@ class Decision(Base):
     doc_number: Mapped[int] = mapped_column(Integer)
     event: Mapped[str] = mapped_column(Text)
     session: Mapped[str | None] = mapped_column(Text)
-    date: Mapped[date | None] = mapped_column(Date)
-    time: Mapped[time | None] = mapped_column(Time)
+    # Attribute names shadow the stdlib types inside this class body, hence `dt.` everywhere.
+    date: Mapped[dt.date | None] = mapped_column(Date)
+    time: Mapped[dt.time | None] = mapped_column(Time)
     addressed_to: Mapped[list[str] | None] = mapped_column(ARRAY(Text))  # header "To:"
     title: Mapped[str] = mapped_column(Text)
     # Filled by LLM extraction in a later session:
@@ -109,7 +110,7 @@ class Decision(Base):
     full_text: Mapped[str] = mapped_column(Text)
     source_url: Mapped[str] = mapped_column(Text, unique=True)
     source_pdf: Mapped[str] = mapped_column(Text)
-    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fetched_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(), nullable=True)
     tsv = mapped_column(
         TSVECTOR,
