@@ -1,0 +1,37 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+API_ROOT = Path(__file__).resolve().parents[2]  # .../undercut/api
+REPO_ROOT = API_ROOT.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=(REPO_ROOT / ".env", API_ROOT / ".env"), extra="ignore")
+
+    database_url: str = "postgresql+psycopg://undercut:undercut@localhost:5432/undercut"
+    redis_url: str = "redis://localhost:6379/0"
+
+    data_dir: Path = API_ROOT / "data"
+
+    scraper_user_agent: str = "undercut/0.1 (non-commercial research project)"
+    scraper_delay_seconds: float = 1.0
+    fia_base_url: str = "https://www.fia.com"
+
+    @property
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw"
+
+    @property
+    def interim_dir(self) -> Path:
+        return self.data_dir / "interim"
+
+    @property
+    def decisions_dir(self) -> Path:
+        return self.raw_dir / "decisions"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

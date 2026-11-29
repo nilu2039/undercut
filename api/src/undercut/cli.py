@@ -1,0 +1,42 @@
+import logging
+
+import typer
+
+app = typer.Typer(help="Undercut: precedent finder for stewards' decisions.", no_args_is_help=True)
+
+
+@app.callback()
+def main(verbose: bool = typer.Option(False, "--verbose", "-v")) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+@app.command()
+def scrape(
+    season: int = typer.Option(2026, help="Season year."),
+    event: str | None = typer.Option(None, help="Only events whose name contains this text."),
+    limit: int | None = typer.Option(None, help="Download at most this many new files."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="List what would be downloaded."),
+) -> None:
+    """Download FIA F1 document PDFs for a season (skips ones already in the manifest)."""
+    from undercut.decisions.scraper import scrape as run
+
+    new = run(season=season, event_filter=event, limit=limit, dry_run=dry_run)
+    if not dry_run:
+        typer.echo(f"downloaded {len(new)} new files")
+
+
+@app.command()
+def serve(reload: bool = False, port: int = 8000) -> None:
+    """Run the FastAPI app."""
+    import uvicorn
+
+    uvicorn.run("undercut.app:app", port=port, reload=reload)
+
+
+if __name__ == "__main__":
+    app()

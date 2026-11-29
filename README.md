@@ -1,0 +1,37 @@
+# Undercut
+
+A precedent finder for Formula 1 stewards' decisions: ask about an incident, get similar past
+decisions, the penalties given, and whether they were consistent — every answer cited to FIA
+document numbers and regulation articles.
+
+> Non-commercial portfolio project. Not affiliated with, endorsed by, or connected to Formula 1,
+> the FIA, or any team. "Formula 1" and "F1" are trademarks of Formula One Licensing B.V.
+> Source documents are published by the FIA at fia.com.
+
+## Layout
+
+```
+api/        Python package `undercut`: ingestion pipelines, database, FastAPI app
+web/        Front end (later)
+docs/       Design decisions (e.g. parser-choice.md)
+docker-compose.yml   Postgres + pgvector, Redis
+```
+
+## Setup
+
+```bash
+cp .env.example .env
+docker compose up -d --wait
+cd api
+uv sync
+uv run alembic upgrade head
+```
+
+## Commands
+
+```bash
+uv run undercut scrape --season 2026            # download new FIA documents (safe to re-run)
+uv run undercut scrape --event "Las Vegas" --dry-run
+uv run undercut serve                           # FastAPI on :8000, /health
+uv run pytest
+```

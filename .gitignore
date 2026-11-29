@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# Data: raw PDFs and derived outputs stay local
+api/data/raw/
+api/data/interim/
+api/data/parser_comparison/
