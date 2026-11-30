@@ -126,18 +126,21 @@ Open, non-commercial project meant for public use. No F1 logos.
   `isinstance`-check the result (`extract.py`, `answer.py`, `evals.grade_points`).
 
 ## Answers (`answer.py`)
-- `uv run undercut ask "question"`: hybrid search (top 12) → context blocks (decisions with
+- `uv run undercut ask "question"`: first a small call maps the question to `Scope` (offence
+  types + events, from the extraction categories); for questions across decisions every matching
+  decision comes from SQL as a MATCHING DECISIONS table (max 60 rows). Then hybrid search (top 12) → context blocks (decisions with
   driver, session, extracted offence/penalty/points/outcome, cited articles, decision and first
   1,500 chars of reasons; regulation/guideline chunks with text) → OpenAI `gpt-5.4-mini`
   structured output: answer with inline `[ref]` citations + `cited_docs` + `cited_articles`.
-- Citations not in the context (retrieved refs and the articles retrieved decisions cite) are
-  dropped and logged, so every cited ref is a real retrieved document.
+- Article citations are normalised with `citations()` ("B5.13.2(b)" → "B5.13.2b"); a lettered
+  item counts when its article is in the context. Citations not in the context (retrieved refs,
+  articles retrieved decisions cite, table rows) are dropped and logged.
 - `uv run undercut eval-answers`: per golden question, cited-doc recall and cited-article recall
   against `expected_docs` / `expected_articles`, and an LLM grader (same model) marks each
   `answer_points` item covered or not. Missed points are printed for review.
-  First baseline (23 questions): cited-doc recall 0.66, cited-article recall 0.68, answer points
-  0.57. Lookups score 1.00; precedent and paraphrase questions are weak, mostly because the
-  needed decisions are not in the top 12 retrieved.
+  Search-only baseline: cited-doc recall 0.66, cited-article recall 0.68, answer points 0.57.
+  With the scope + matching table: 0.92 / 0.64 / 0.85. Remaining misses are mostly rule text not
+  retrieved (B1.8.8 details, PG.86) and answers citing decisions but not the article asked for.
 - Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
   lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
   *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence
