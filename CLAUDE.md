@@ -178,7 +178,8 @@ Open, non-commercial project meant for public use. No F1 logos.
   decision comes from SQL as a MATCHING DECISIONS table (max 60 rows). Then hybrid search (top 12) → context blocks (decisions with
   driver, session, extracted offence/penalty/points/outcome, cited articles, decision and first
   1,500 chars of reasons; regulation/guideline chunks with text) → OpenAI `gpt-5.4-mini`
-  structured output: answer with inline `[ref]` citations + `cited_docs` + `cited_articles`.
+  structured output: answer with inline `[ref]` citations + `cited_docs` + `cited_articles` (refs cited
+  inline but missing from the lists are added, `inline_refs`).
 - Article citations are normalised with `citations()` ("B5.13.2(b)" → "B5.13.2b"); a lettered
   item counts when its article is in the context. Citations not in the context (retrieved refs,
   articles retrieved decisions cite, table rows) are dropped and logged.
@@ -186,9 +187,12 @@ Open, non-commercial project meant for public use. No F1 logos.
   against `expected_docs` / `expected_articles`, and an LLM grader (same model) marks each
   `answer_points` item covered or not. Missed points are printed for review.
   Search-only baseline: cited-doc recall 0.66, cited-article recall 0.68, answer points 0.57.
-  With the scope + matching table: 0.92 / 0.64 / 0.85 on 23 questions; 0.92 / 0.52 / 0.80 on 40.
-  Remaining misses: rule details not retrieved or not restated, answers citing decisions but not
-  the article asked for, "guidelines, not regulations" rarely said. Out-of-scope questions (2025,
+  With the scope + matching table: 0.92 / 0.64 / 0.85 on 23 questions; 0.92 / 0.52 / 0.80 on 40
+  (re-run Nov 30: 0.93 / 0.65 / 0.78). Article fix (Nov 30: table rows list each decision's articles,
+  the prompt asks for the decided-under article with every decision, inline `[refs]` in the answer
+  text are merged into the cited lists): 0.92 / 0.93 / 0.74 and 0.88 / 0.95 / 0.76 on two runs.
+  Remaining misses: rule details not restated, "guidelines, not regulations" rarely said, the grader
+  sometimes fails correct refusals. Out-of-scope questions (2025,
   events not scraped) are refused correctly.
 - The grader was spot-checked on 11 answers (Nov 2026): ~3 of ~33 point verdicts wrong, in both
   directions (one false miss, two lenient passes), so scores are roughly unbiased, ±~0.05. It does

@@ -10,6 +10,7 @@ dropped (and logged), so every cited ref points at a real retrieved document.
 """
 
 import logging
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -63,9 +64,12 @@ Use ONLY the documents below. Cite every fact inline with the document's ref in 
 [2026/Las Vegas Grand Prix/64] or [B5.13.2]. Give penalties exactly (seconds, grid places, fine amounts,
 penalty points). For precedent or consistency questions, list each relevant decision with its penalty,
 then say plainly whether the penalties were consistent and why they might differ (session, severity,
-outcome). If the documents don't answer the question, say so instead of guessing. Guidelines (refs
-starting PG. or DSG.) are guidance, not regulations. A MATCHING DECISIONS table, when present, lists
-every 2026 decision of the asked-about kind: use it for counts and consistency. Be concise."""
+outcome). Whenever you cite a decision, also cite the article(s) it was decided under, from its
+"Articles cited" (or "articles" in the table), e.g. [B1.8.6]. For a rule question cite the regulation
+article itself, not only a guideline. If the documents don't answer the question, say so instead of
+guessing. Guidelines (refs starting PG. or DSG.) are guidance, not regulations. A MATCHING DECISIONS
+table, when present, lists every 2026 decision of the asked-about kind: use it for counts and
+consistency. Be concise."""
 
 
 @dataclass
@@ -136,6 +140,7 @@ def table(rows: list[Decision]) -> str:
         f"[{r.ref}] {r.title} | driver: {r.driver or '-'} | session: {r.session or '-'} | outcome: {r.outcome}"
         f" | penalty: {r.penalty_type} {r.penalty_value or ''}"
         + (f" | {r.penalty_points} penalty points" if r.penalty_points else "")
+        + f" | articles: {', '.join(r.articles_cited or []) or '-'}"
         for r in rows
     ]
     note = f" (first {MAX_TABLE_ROWS} only)" if len(rows) == MAX_TABLE_ROWS else ""
@@ -189,6 +194,11 @@ def keep_known(cited: list[str], known: set[str]) -> list[str]:
     return list(dict.fromkeys(kept))
 
 
+def inline_refs(text: str) -> list[str]:
+    """Refs cited in square brackets in the answer text: "[PG.42, PG.43] [B1.6.3a]" -> three refs."""
+    return [r.strip() for group in re.findall(r"\[([^\[\]]+)\]", text) for r in re.split(r"[,;]", group)]
+
+
 @lru_cache
 def llm() -> ChatOpenAI:
     key = get_settings().openai_api_key
@@ -209,11 +219,16 @@ def ask(question: str, k: int = K) -> Result:
         raise TypeError(f"unexpected structured output: {type(out).__name__}")
     # known refs: retrieved docs, the articles retrieved decisions cite, and the matching-decision rows
     known = {h.ref for h in hits} | {a for h in hits for a in h.articles} | {r.ref for r in rows}
+    known |= {a for r in rows for a in r.articles_cited or []}
+    # the model's lists miss some refs it cites in the text; decision refs are the ones with a "/"
+    inline = inline_refs(out.answer)
+    docs_cited = out.cited_docs + [r for r in inline if "/" in r]
+    articles_cited = out.cited_articles + [r for r in inline if "/" not in r]
     return Result(
         question,
         out.answer,
-        cited_decisions(keep_known(out.cited_docs, known)),
-        keep_known(out.cited_articles, known),
+        cited_decisions(keep_known(docs_cited, known)),
+        keep_known(articles_cited, known),
         hits,
         s,
     )

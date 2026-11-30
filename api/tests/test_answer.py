@@ -1,6 +1,6 @@
 """Answer helpers that need no database or model."""
 
-from undercut.answer import keep_known, normalise_citation
+from undercut.answer import inline_refs, keep_known, normalise_citation
 from undercut.evals import citation_recall
 
 
@@ -28,3 +28,8 @@ def test_normalise_citation_to_stored_form() -> None:
 
 def test_keep_known_accepts_item_of_known_article() -> None:
     assert keep_known(["B5.13.2(b)", "B5.13.3a"], {"B5.13.2"}) == ["B5.13.2b"]
+
+
+def test_inline_refs_splits_bracket_groups() -> None:
+    text = "Fined [2026/Las Vegas Grand Prix/64] under [B5.13.2(b)]; see [PG.42, PG.43; PG.44]."
+    assert inline_refs(text) == ["2026/Las Vegas Grand Prix/64", "B5.13.2(b)", "PG.42", "PG.43", "PG.44"]
