@@ -10,3 +10,6 @@ __pycache__/
 api/data/raw/
 api/data/interim/
 api/data/parser_comparison/
+
+# Obsidian vault settings (docs/ opened as a vault)
+.obsidian/
