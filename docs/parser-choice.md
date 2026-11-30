@@ -1,8 +1,11 @@
 # Parser choice (30 Nov 2026)
 
-**Decision:** pymupdf4llm (OCR off) for stewards' decisions and regulations; plain
-`pymupdf.get_text()` for decision header fields and for text colour; pdfplumber for the
-Penalty Guidelines table. Docling dropped.
+**Decision:** pymupdf4llm (OCR off) for stewards' decisions; raw pymupdf spans for the
+regulations and the Driving Standards Guidelines; plain `pymupdf.get_text()` for decision
+header fields; pdfplumber words for the Penalty Guidelines table. Docling dropped.
+
+> Revised during the regulation pipeline (same day): regulations moved from pymupdf4llm
+> Markdown to pymupdf spans. See "Regulations: why spans, not Markdown" below.
 
 ## What was compared
 
@@ -41,3 +44,26 @@ Apple Silicon, Python 3.12.
 Docling's only advantage here was automatic header/footer removal, which a regex covers.
 It cost a ~1 GB torch install, a 51 s model load, half the throughput, and a second parser
 to maintain. pymupdf is needed regardless (header text, colour spans).
+
+## Regulations: why spans, not Markdown
+
+Building the regulation pipeline showed that the meaning of these PDFs is in layout and
+colour, which any Markdown conversion throws away:
+
+- **Page furniture** sits at fixed heights (y < 40pt, y > 775pt on A4). Dropping it by
+  position is exact; regexes over Markdown chased five variants of the same footer.
+- **Annotations** (governance notes, references, comments) are red / orange / green.
+  pymupdf4llm turned the colour changes into broken italics mid-word
+  (`_Advi_ s _ory C_ om _mittee:_`); with spans they are simply dropped by colour.
+- **Changes since the previous issue** are pink; **deletions** are pink *with a
+  strikethrough* — a thin line drawn over the glyphs, visible only in the page drawings.
+  Without detecting it, deleted wording ends up inside the current article text
+  (e.g. B1.6.2 in Section B Issue 09 read "creates an unsafe situation for in any way that
+  could endanger"). With spans + drawings, struck characters are removed from the text and
+  recorded as removed wording in `regulation_changes`.
+- **Structure** is positional: article IDs are bold at x ≈ 43pt (contents pages list them
+  in regular weight), list items at 92pt with continuations at 113pt, paragraphs 21.5pt
+  apart vs 15.5pt line spacing.
+
+pymupdf is already the library under pymupdf4llm, so this adds no dependency. Tables inside
+regulation pages still come out as Markdown via `page.find_tables()`.

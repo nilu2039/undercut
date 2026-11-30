@@ -27,6 +27,7 @@ from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urljoin
 
 import httpx
@@ -106,9 +107,17 @@ class PoliteClient:
 # --- listing pages -----------------------------------------------------------------------
 
 
+def _attr(tag: Tag, name: str) -> str:
+    """An HTML attribute as a string (BeautifulSoup types multi-valued attributes as lists)."""
+    value = tag.get(name)
+    if isinstance(value, list):
+        return " ".join(value)
+    return value or ""
+
+
 def _select_options(soup: BeautifulSoup) -> Iterator[tuple[str, str]]:
     for opt in soup.select("select option"):
-        value = opt.get("value", "")
+        value = _attr(opt, "value")
         if value and value != "0":
             yield opt.get_text(strip=True), value
 
@@ -130,15 +139,16 @@ def find_f1_url(season_html: str) -> str:
 
 
 def _parse_doc_rows(container: Tag | BeautifulSoup, event: str) -> list[DocLink]:
-    docs = []
+    docs: list[DocLink] = []
     for a in container.select('a[href*="/system/files/decision-document/"]'):
         title_el = a.select_one(".title")
-        raw_title = title_el.get_text(" ", strip=True) if title_el else Path(a["href"]).stem
+        href = _attr(a, "href")
+        raw_title = title_el.get_text(" ", strip=True) if title_el else Path(href).stem
         m = DOC_TITLE_RE.match(raw_title)
         published_el = a.select_one(".date-display-single")
         docs.append(
             DocLink(
-                url=urljoin("https://www.fia.com", a["href"]),
+                url=urljoin("https://www.fia.com", href),
                 event=event,
                 doc_number=int(m["num"]) if m else None,
                 title=m["title"].strip() if m else raw_title,
@@ -151,21 +161,25 @@ def _parse_doc_rows(container: Tag | BeautifulSoup, event: str) -> list[DocLink]
 def parse_event_list(season_html: str) -> list[tuple[str, int | None, list[DocLink]]]:
     """Return (event name, ajax id or None, inline docs) for each event on the season page."""
     soup = BeautifulSoup(season_html, "html.parser")
-    events = []
+    events: list[tuple[str, int | None, list[DocLink]]] = []
     for li in soup.select("ul.event-wrapper > li"):
         title = li.select_one(".event-title")
         if title is None:
             continue
         name = title.get_text(" ", strip=True)
         ajax_id = next(
-            (int(c.removeprefix("data-id-")) for c in title.get("class", []) if c.startswith("data-id-")),
+            (
+                int(c.removeprefix("data-id-"))
+                for c in title.get_attribute_list("class")
+                if c and c.startswith("data-id-")
+            ),
             None,
         )
         events.append((name, ajax_id, _parse_doc_rows(li, name)))
     return events
 
 
-def parse_ajax_event(payload: list[dict], event: str) -> list[DocLink]:
+def parse_ajax_event(payload: list[dict[str, Any]], event: str) -> list[DocLink]:
     docs: list[DocLink] = []
     for cmd in payload:
         if cmd.get("command") == "insert" and cmd.get("data"):
@@ -198,7 +212,7 @@ def manifest_path(settings: Settings) -> Path:
     return settings.decisions_dir / "manifest.jsonl"
 
 
-def load_manifest(path: Path) -> dict[str, dict]:
+def load_manifest(path: Path) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
     with path.open() as f:

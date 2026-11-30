@@ -1,10 +1,9 @@
 from fastapi import Depends, FastAPI
-from redis import Redis
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from undercut.config import get_settings
-from undercut.db import get_session
+from undercut.db import get_session, redis_ping
 
 app = FastAPI(
     title="Undercut",
@@ -16,5 +15,5 @@ app = FastAPI(
 @app.get("/health")
 def health(session: Session = Depends(get_session)) -> dict[str, str]:
     session.execute(text("select 1"))
-    Redis.from_url(get_settings().redis_url).ping()
+    redis_ping(get_settings().redis_url)
     return {"status": "ok", "postgres": "ok", "redis": "ok"}

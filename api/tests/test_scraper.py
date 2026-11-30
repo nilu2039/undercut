@@ -1,5 +1,8 @@
 """Scraper parsing tests. HTML snippets mirror fia.com markup as of Nov 2026."""
 
+from pathlib import Path
+from typing import Any
+
 from undercut.decisions.scraper import (
     find_f1_url,
     find_season_url,
@@ -33,7 +36,7 @@ SEASON = """
 </ul>
 """
 
-AJAX = [
+AJAX: list[dict[str, Any]] = [
     {"command": "settings", "settings": {}},
     {"command": "insert", "selector": ".event-title.data-id-60316", "data": "<div>Las Vegas</div>"},
     {
@@ -68,7 +71,7 @@ def test_parse_ajax_event():
     assert (doc.doc_number, doc.title, doc.event) == (10, "Entry List", "Las Vegas Grand Prix")
 
 
-def test_load_manifest_skips_blank_lines(tmp_path):
+def test_load_manifest_skips_blank_lines(tmp_path: Path):
     p = tmp_path / "manifest.jsonl"
     p.write_text('{"url": "a"}\n\n{"url": "b"}\n')
     assert set(load_manifest(p)) == {"a", "b"}

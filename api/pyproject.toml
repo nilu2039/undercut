@@ -30,7 +30,11 @@ dependencies = [
 undercut = "undercut.cli:app"
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8"]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -54,3 +58,12 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "typer.Option", "t
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+# pymupdf4llm and pdfplumber ship no type stubs; parsing/pdf.py wraps them in typed helpers.
+reportMissingTypeStubs = false
+include = ["src", "tests"]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"

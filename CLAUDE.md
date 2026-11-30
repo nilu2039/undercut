@@ -40,15 +40,25 @@ Open, non-commercial project meant for public use. No F1 logos.
 ## Parsing (see docs/parser-choice.md)
 - All PDFs are text-based; OCR off everywhere. Always parse via `undercut.parsing.pdf`
   (`to_markdown` forces `use_ocr=False`; pymupdf4llm defaults to OCR on). No Docling.
-- Regulations: pymupdf4llm → Markdown → strip page headers/footers (regex) → own regex article
-  splitter. Articles appear as list items (`- **B1.3.1** …`), list items `a.`/`b.` nested below.
-  Real letter-suffixed headings are rare (`C7.4.1b`); stewards' citations like `B1.6.3a` /
-  `B1.6.3(a)(i)` / `B 5.13.2` refer to list items inside an article and need normalising.
-  Pink change marks come from pymupdf text spans (no Markdown keeps colour).
+- Regulations: pymupdf **spans**, not Markdown (`regulations/extract.py` → `splitter.py`).
+  Furniture dropped by position (y < 40 / y > 775pt); article IDs = bold spans at x ≈ 43pt
+  (contents pages list them non-bold); body at x ≈ 92pt, items `a.` at 92pt, continuations
+  at 113pt; paragraphs are 21.5pt apart vs 15.5pt line spacing. Colour: pink = changed,
+  red/orange/green = annotations (dropped), white = hidden. IDs can be split over spans
+  (`C15.1` + `.1`). Stop at the "APPROVED CHANGES … SUBSEQUENT YEARS" appendix (2027+ text).
+  Deleted wording = pink + strikethrough (thin line through mid-glyph) → removed from text,
+  kept as `deleted`. A struck ID = deleted article (e.g. old B1.5.11 "Rain Hazard" in B Iss 09,
+  replaced by a new B1.5.11 under the same number).
+- Article IDs: no letter-suffixed headings exist in 2026; `B1.6.3a` / `B1.6.3(a)(i)` /
+  `B 5.13.2` in decisions are lettered items or spacing variants → normalise citations.
 - Decisions: header fields by regex on `pymupdf.get_text()` page 1 (label line, value line);
   body from pymupdf4llm. LLM extraction (driver, offence, penalty) is a later session.
-- Penalty Guidelines: pdfplumber `extract_tables()` (8 columns kept); merge wrapped lines into
-  one row per offence. pymupdf4llm loses columns on some pages.
+- Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
+  lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
+  *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence
+  column gap > 14pt, other words join the vertically nearest offence; categories are bold
+  rows centred at x ≈ 425pt. Articles `PG.<n>`.
+- `uv run undercut ingest-regs` loads everything; replaces rows per (doc_type, section, issue).
 
 ## Scraper rules
 - ~1 s between requests, clear User-Agent with no personal details, skip URLs in the manifest.

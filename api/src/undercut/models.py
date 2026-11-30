@@ -30,7 +30,11 @@ class Base(DeclarativeBase):
 
 
 class RegulationChunk(Base):
-    """One row per article (or sub-article) of a regulation or guideline issue."""
+    """One row per article, lettered item, appendix part, or guideline entry of one issue.
+
+    `article` is the ID as cited: "B1.6.3", item "B1.6.3a", "APPENDIX B1.2", or for
+    guidelines "L" (Driving Standards section L) / "PG.42" (Penalty Guidelines row 42).
+    """
 
     __tablename__ = "regulation_chunks"
     __table_args__ = (
@@ -44,8 +48,11 @@ class RegulationChunk(Base):
     section: Mapped[str] = mapped_column(String(16))  # 'A'..'F', or e.g. 'DSG' / 'PG'
     article: Mapped[str] = mapped_column(String(32))  # e.g. 'B1.6.3a'
     parent_article: Mapped[str | None] = mapped_column(String(32))
-    title: Mapped[str | None] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16))  # article | item | appendix | guideline
+    part: Mapped[str | None] = mapped_column(Text)  # "ARTICLE B1: ORGANISATION OF A COMPETITION"
+    title: Mapped[str | None] = mapped_column(Text)  # breadcrumb: "Safety Car (SC) › During a SC Deployment"
     text: Mapped[str] = mapped_column(Text)
+    pages: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
     issue: Mapped[int] = mapped_column(Integer)
     issue_date: Mapped[dt.date | None] = mapped_column(Date)
     source_pdf: Mapped[str] = mapped_column(Text)
@@ -70,8 +77,11 @@ class RegulationChange(Base):
     from_issue: Mapped[int | None] = mapped_column(Integer)
     to_issue: Mapped[int] = mapped_column(Integer)
     change_type: Mapped[str] = mapped_column(String(16))  # added | removed | modified
+    source: Mapped[str] = mapped_column(String(16))  # pink_marks | issue_diff
     old_text: Mapped[str | None] = mapped_column(Text)
     new_text: Mapped[str | None] = mapped_column(Text)
+    added_text: Mapped[str | None] = mapped_column(Text)  # pink fragments (pink_marks only)
+    removed_text: Mapped[str | None] = mapped_column(Text)  # struck-through fragments (pink_marks only)
     effective_date: Mapped[dt.date | None] = mapped_column(Date)
 
 

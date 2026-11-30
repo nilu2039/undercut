@@ -30,6 +30,15 @@ def scrape(
         typer.echo(f"downloaded {len(new)} new files")
 
 
+@app.command("ingest-regs")
+def ingest_regs(season: int = typer.Option(2026, help="Season year.")) -> None:
+    """Parse regulation and guideline PDFs into regulation_chunks / regulation_changes."""
+    from undercut.regulations.pipeline import ingest
+
+    for name, n in ingest(season=season).items():
+        typer.echo(f"{name}: {n}")
+
+
 @app.command()
 def serve(reload: bool = False, port: int = 8000) -> None:
     """Run the FastAPI app."""
