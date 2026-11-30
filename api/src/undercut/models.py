@@ -123,11 +123,12 @@ class Decision(Base):
     driver: Mapped[str | None] = mapped_column(Text)
     car_number: Mapped[int | None] = mapped_column(Integer)
     team: Mapped[str | None] = mapped_column(Text)
-    # Filled by LLM extraction in a later session:
+    # Filled by LLM extraction (decisions/extract.py, `undercut extract`):
     offence_type: Mapped[str | None] = mapped_column(Text)
     articles_cited: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     penalty_type: Mapped[str | None] = mapped_column(Text)
     penalty_value: Mapped[str | None] = mapped_column(Text)
+    penalty_points: Mapped[int | None] = mapped_column(Integer)
     outcome: Mapped[str | None] = mapped_column(String(32))
     # From the PDF:
     decision_text: Mapped[str | None] = mapped_column(Text)  # header "Decision:" block

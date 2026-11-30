@@ -25,6 +25,7 @@ dependencies = [
     # CLI
     "typer>=0.15",
     "openai>=3.60.0",
+    "langchain-openai>=1.8.5",
 ]
 
 [project.scripts]

@@ -104,9 +104,26 @@ Open, non-commercial project meant for public use. No F1 logos.
   (same form as the Penalty Guidelines), Code articles → `ISC 12.4.1e`.
   `driver`, `car_number`, `team` come from the "No / Driver" and "Competitor" lines (single-
   driver decisions only; in multi-driver tables "Competitor" heads the table, so they stay NULL).
-  `uv run undercut ingest-decisions` replaces rows by source URL; then run `uv run undercut
-  embed` (embeds rows whose embedding is NULL). LLM extraction (offence, penalty, outcome) is
-  a later session.
+  `uv run undercut ingest-decisions` replaces rows by source URL, which wipes embeddings and
+  extractions for those rows; then run `uv run undercut embed` and `uv run undercut extract`
+  (each only processes rows still NULL).
+
+## LLM extraction (`decisions/extract.py`)
+- OpenAI `gpt-5.4-mini` via LangChain structured output fills `offence_type`, `penalty_type`,
+  `penalty_value` (free text, e.g. "team fined €30,000 (€20,000 suspended)"), `penalty_points`,
+  `outcome` for decisions with `outcome` NULL. Categories are the `Literal` types in that file
+  (24 offence types + `other`, 12 penalty types, 4 outcomes); the prompt's rules decide edge
+  cases (practice starts → `start_procedure`; pit-lane start → `parc_ferme`; SC/VSC slow driving
+  → `safety_car_vsc`). Change a category = update the Literal, the prompt and the labels together.
+- One primary offence per decision; all cited articles stay in `articles_cited`.
+- `uv run undercut eval-extraction` re-extracts the 30 hand labels in
+  `api/evals/extraction-labels.jsonl` and scores each field (`penalty_value` is checked by eye).
+  Last run: 29/30 rows exact. The model varies slightly between runs on borderline cases (formal
+  warning vs reprimand, Russell's Canada "Unsafe act" vs misconduct): ~1 in 30 flips per run.
+- After changing the prompt or categories, clear the five columns and re-extract all decisions
+  (~12 min, cents) so every row follows the same rules.
+- LangChain's `with_structured_output` is partially typed: read it through `Any` and
+  `isinstance`-check the result (only in `extract.py`).
 - Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
   lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
   *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence

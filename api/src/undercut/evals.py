@@ -60,3 +60,36 @@ def run(k: int = 10, mode: str = "hybrid", path: Path = GOLDEN_SET) -> list[Scor
 def mean(values: list[float | None]) -> float | None:
     present = [v for v in values if v is not None]
     return sum(present) / len(present) if present else None
+
+
+# --- extraction ---------------------------------------------------------------------------------
+
+EXTRACTION_LABELS = API_ROOT / "evals" / "extraction-labels.jsonl"
+EXTRACTION_FIELDS = ("offence_type", "penalty_type", "penalty_points", "outcome")  # penalty_value: by eye
+
+
+def compare(label: dict[str, Any], got: dict[str, Any]) -> list[str]:
+    """Fields where the extraction differs from the hand label."""
+    return [f for f in EXTRACTION_FIELDS if label.get(f) != got.get(f)]
+
+
+def run_extraction(path: Path = EXTRACTION_LABELS) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """(label, extraction) pairs; extracts afresh from the document, not from what is stored."""
+    from sqlalchemy import text
+
+    from undercut.db import get_engine
+    from undercut.decisions.extract import document_text, extract
+
+    labels = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    sql = text(
+        "SELECT title, decision_text, full_text FROM decisions"
+        " WHERE season::text || '/' || event || '/' || doc_number = :doc"
+    )
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    with get_engine().connect() as conn:
+        for label in labels:
+            row = conn.execute(sql, {"doc": label["doc"]}).one()
+            pairs.append(
+                (label, extract(document_text(row.title, row.decision_text, row.full_text)).model_dump())
+            )
+    return pairs

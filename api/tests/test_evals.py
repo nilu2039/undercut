@@ -1,6 +1,6 @@
 """Eval scoring (no database: hits are built by hand)."""
 
-from undercut.evals import mean, score
+from undercut.evals import compare, mean, score
 from undercut.search import Hit
 
 LV64 = "2026/Las Vegas Grand Prix/64"
@@ -33,3 +33,14 @@ def test_article_chunk_covers_lettered_item_and_no_docs_is_none() -> None:
 def test_mean_skips_missing() -> None:
     assert mean([1.0, None, 0.0]) == 0.5
     assert mean([None]) is None
+
+
+def test_compare_extraction_ignores_penalty_value() -> None:
+    label = {
+        "offence_type": "yellow_flags",
+        "penalty_type": "stop_and_go",
+        "penalty_points": 2,
+        "outcome": "penalty",
+    }
+    got = {**label, "penalty_value": "anything", "penalty_points": None}
+    assert compare(label, got) == ["penalty_points"]

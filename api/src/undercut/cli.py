@@ -60,6 +60,32 @@ def embed(
         typer.echo(f"{name}: {n}")
 
 
+@app.command()
+def extract(limit: int | None = typer.Option(None, help="Extract at most this many decisions.")) -> None:
+    """LLM-extract offence, penalty and outcome for decisions not yet extracted (run after ingest)."""
+    from undercut.decisions.extract import extract_missing
+
+    typer.echo(f"extracted: {extract_missing(limit)}")
+
+
+@app.command("eval-extraction")
+def eval_extraction() -> None:
+    """Score LLM extraction against evals/extraction-labels.jsonl (field by field)."""
+    from undercut.evals import EXTRACTION_FIELDS, compare, run_extraction
+
+    pairs = run_extraction()
+    for label, got in pairs:
+        if wrong := compare(label, got):
+            diffs = ", ".join(f"{f}: {label.get(f)} -> {got.get(f)}" for f in wrong)
+            typer.echo(f"{label['doc']}: {diffs}")
+    typer.echo("")
+    for f in EXTRACTION_FIELDS:
+        right = sum(label.get(f) == got.get(f) for label, got in pairs)
+        typer.echo(f"{f:<14} {right}/{len(pairs)}")
+    exact = sum(not compare(label, got) for label, got in pairs)
+    typer.echo(f"{'all fields':<14} {exact}/{len(pairs)}")
+
+
 @app.command("eval")
 def eval_retrieval(
     k: int = typer.Option(10, help="Score the top k search results."),
