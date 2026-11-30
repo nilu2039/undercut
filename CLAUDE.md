@@ -25,6 +25,23 @@ Open, non-commercial project meant for public use. No F1 logos.
 - Schema lives in `api/src/undercut/models.py`; migrations mirror it. `embedding` columns
   have no fixed dimension until the embedding model is chosen.
 
+## Checks (run from `api/`; all must pass before committing)
+- `uv run ruff check src tests` and `uv run ruff format src tests`. Line length 112; tests are
+  exempt from E501 (fixture HTML/text lines); `Depends`/`typer.Option` defaults allowed (B008).
+- `uv run pyright` — **strict mode**, same engine as the editor's Pylance. Must report 0 errors.
+- `uv run pytest -q -p no:warnings` — real-PDF tests skip when `api/data/raw` is missing.
+- `uv run alembic check` after model changes (no drift between models and migrations).
+
+## Typing rules (pyright strict)
+- pymupdf, pdfplumber, pymupdf4llm and redis have incomplete types. Only
+  `parsing/pdf.py` (PDF libs) and `db.py` (`redis_ping`) touch them, reading through `Any`
+  and returning our own types (`PdfLine`, `PdfSpan`, `Word`, `Stroke`, `TableBox`). Never
+  import pymupdf/pdfplumber elsewhere; use `Document`/`Page` aliases from `parsing.pdf`.
+- Give every empty container a type: `rows: list[ChangeRow] = []`,
+  `field(default_factory=list[Line])`. No bare `dict`/`list` in annotations.
+- BeautifulSoup attributes can be lists: use `_attr()` / `get_attribute_list()`.
+- `reportMissingTypeStubs = false` is the only relaxed rule. Don't add `# type: ignore`.
+
 ## Data sources (V1 = 2026 season)
 - Stewards' decisions from fia.com/documents/champions/formula-1 (see `decisions/scraper.py`
   docstring for the site structure). Filter to the F1 championship (F2/F3 are mixed in).
