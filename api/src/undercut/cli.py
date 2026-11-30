@@ -49,15 +49,31 @@ def ingest_decisions(season: int = typer.Option(2026, help="Season year.")) -> N
         typer.echo(f"{name}: {n}")
 
 
+@app.command()
+def embed() -> None:
+    """Embed regulation chunks and decisions that have no embedding yet (run after ingest)."""
+    from undercut.embeddings import embed_missing
+
+    for name, n in embed_missing().items():
+        typer.echo(f"{name}: {n}")
+
+
 @app.command("eval")
-def eval_retrieval(k: int = typer.Option(10, help="Score the top k search results.")) -> None:
-    """Score keyword search against evals/golden-set.jsonl (recall@k and MRR)."""
+def eval_retrieval(
+    k: int = typer.Option(10, help="Score the top k search results."),
+    mode: str = typer.Option("hybrid", help="Search mode: keyword, vector or hybrid."),
+) -> None:
+    """Score search against evals/golden-set.jsonl (recall@k and MRR)."""
     from undercut.evals import mean, run
+    from undercut.search import MODES
+
+    if mode not in MODES:
+        raise typer.BadParameter(f"choose one of {', '.join(MODES)}", param_hint="--mode")
 
     def fmt(v: float | None) -> str:
         return "   -" if v is None else f"{v:4.2f}"
 
-    scores = run(k=k)
+    scores = run(k=k, mode=mode)
     typer.echo(f"{'id':<10} {'type':<17} doc@{k:<3} art@{k:<3}   rr")
     for s in scores:
         typer.echo(f"{s.id:<10} {s.type:<17} {fmt(s.doc_recall):>6} {fmt(s.article_recall):>6} {fmt(s.rr):>6}")

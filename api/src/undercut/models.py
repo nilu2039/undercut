@@ -1,8 +1,8 @@
 """Database schema. Hand-written; migrations in migrations/versions mirror it.
 
 Keyword search uses a generated `tsv` column per table (Postgres full-text search).
-`embedding` is a pgvector column with no fixed dimension yet: the dimension and
-the HNSW index get added once the embedding model is picked.
+`embedding` is a pgvector column sized for the local model in embeddings.py, with an
+HNSW index for cosine distance.
 """
 
 import datetime as dt
@@ -24,6 +24,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+EMBEDDING_DIM = 384  # BAAI/bge-small-en-v1.5 (embeddings.MODEL); changing it needs a migration
+
 
 class Base(DeclarativeBase):
     pass
@@ -41,6 +43,12 @@ class RegulationChunk(Base):
         UniqueConstraint("doc_type", "section", "article", "issue", name="uq_reg_chunk"),
         Index("ix_reg_chunks_tsv", "tsv", postgresql_using="gin"),
         Index("ix_reg_chunks_article", "section", "article"),
+        Index(
+            "ix_reg_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -56,7 +64,7 @@ class RegulationChunk(Base):
     issue: Mapped[int] = mapped_column(Integer)
     issue_date: Mapped[dt.date | None] = mapped_column(Date)
     source_pdf: Mapped[str] = mapped_column(Text)
-    embedding = mapped_column(Vector(), nullable=True)
+    embedding = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
     tsv = mapped_column(
         TSVECTOR,
         Computed(
@@ -93,6 +101,12 @@ class Decision(Base):
         UniqueConstraint("season", "event", "doc_number", name="uq_decision_doc"),
         Index("ix_decisions_tsv", "tsv", postgresql_using="gin"),
         Index("ix_decisions_articles", "articles_cited", postgresql_using="gin"),
+        Index(
+            "ix_decisions_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -122,7 +136,7 @@ class Decision(Base):
     source_url: Mapped[str] = mapped_column(Text, unique=True)
     source_pdf: Mapped[str] = mapped_column(Text)
     fetched_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    embedding = mapped_column(Vector(), nullable=True)
+    embedding = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
     tsv = mapped_column(
         TSVECTOR,
         Computed(

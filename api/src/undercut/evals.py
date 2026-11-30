@@ -52,9 +52,9 @@ def score(item: dict[str, Any], hits: list[Hit]) -> Score:
     )
 
 
-def run(k: int = 10, path: Path = GOLDEN_SET) -> list[Score]:
+def run(k: int = 10, mode: str = "hybrid", path: Path = GOLDEN_SET) -> list[Score]:
     items = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-    return [score(item, search(item["question"], k)) for item in items]
+    return [score(item, search(item["question"], k, mode)) for item in items]
 
 
 def mean(values: list[float | None]) -> float | None:
