@@ -15,15 +15,37 @@ Open, non-commercial project meant for public use. No F1 logos.
   is read by both compose and the app. Local Redis is on 6380 (6379 is taken by another project).
 - `api/data/raw/` (gitignored): `regulations/2026/`, `guidelines/`, `decisions/<season>/<event>/`
   plus `decisions/manifest.jsonl`. Originals of regs/guidelines live in
-  `~/Documents/f1-project-data`.
+  `~/Documents/f1-project-data`. `decisions/` holds decisions only (plus 2 Miami Technical
+  Delegate reports kept so the scraper doesn't refetch them); the non-decision PDFs from an
+  old `--all` run were moved to `~/Documents/f1-project-data/decisions-extra/` with their
+  manifest lines. Ingest opens every file in the manifest, so remove a file and its line together.
 
 ## Stack
 - FastAPI, SQLAlchemy 2.0 + Alembic (`api/migrations`), Postgres + pgvector, Postgres FTS
   (generated `tsv` columns + GIN), Redis (caching / jobs later).
 - LangChain for LLM structured output, later LangGraph. **Hand-written, not
-  delegated to LangChain** (so the core logic stays transparent and testable): article chunker, decisions schema + SQL, keyword search, eval harness.
-- Schema lives in `api/src/undercut/models.py`; migrations mirror it. `embedding` columns
-  have no fixed dimension until the embedding model is chosen.
+  delegated to LangChain** (so the core logic stays transparent and testable): article
+  chunker, decisions schema + SQL, keyword/vector/hybrid search, eval harness.
+- Schema lives in `api/src/undercut/models.py`; migrations mirror it. `embedding` columns are
+  `vector(384)` (`EMBEDDING_DIM`) with cosine HNSW indexes; a new model with another dimension
+  needs a migration and a full re-embed. Alembic misses vector-dimension and generated-column
+  (`tsv`) changes: write those migrations by hand (drop and re-add `tsv` and its index).
+
+## Search and eval (`search.py`, `embeddings.py`, `evals.py`)
+- Local embeddings: fastembed `BAAI/bge-small-en-v1.5` on CPU, no API key (model downloads
+  once, ~130 MB). Texts are cut to 2,000 chars (the model reads 512 tokens), so the tails of
+  long appendices and long decision reasons are not in vector search; keyword search still
+  covers the full text.
+- `search(question, k, mode)`: `keyword` (FTS, question words OR-ed, exact boost for article
+  IDs found in the question), `vector` (cosine), `hybrid` (default; reciprocal rank fusion of
+  the top 50 of each). Refs: decisions `2026/Las Vegas Grand Prix/64`, articles `B5.13.2`,
+  guidelines `PG.85` / `DSG.A`.
+- Decisions' `tsv` covers title, event, driver, team (weight A), decision (A), reasons (B).
+- Golden set: `api/evals/golden-set.jsonl`, one JSON object per line (id, question, type,
+  expected_docs, expected_articles, answer_points, notes). The user verifies questions by hand.
+- `uv run undercut eval [--mode keyword|vector|hybrid] [--k 10]`: doc recall@k, article
+  recall@k (lenient: any hit citing the article counts) and MRR. Answer quality is not scored
+  yet. Re-run after any search, parsing or index change and quote the numbers.
 
 ## Checks (run from `api/`; all must pass before committing)
 - `uv run ruff check src tests` and `uv run ruff format src tests`. Line length 112; tests are
@@ -33,8 +55,8 @@ Open, non-commercial project meant for public use. No F1 logos.
 - `uv run alembic check` after model changes (no drift between models and migrations).
 
 ## Typing rules (pyright strict)
-- pymupdf, pdfplumber, pymupdf4llm and redis have incomplete types. Only
-  `parsing/pdf.py` (PDF libs) and `db.py` (`redis_ping`) touch them, reading through `Any`
+- pymupdf, pdfplumber, pymupdf4llm, redis and fastembed have incomplete types. Only
+  `parsing/pdf.py` (PDF libs), `db.py` (`redis_ping`) and `embeddings.py` touch them, reading through `Any`
   and returning our own types (`PdfLine`, `PdfSpan`, `Word`, `Stroke`, `TableBox`). Never
   import pymupdf/pdfplumber elsewhere; use `Document`/`Page` aliases from `parsing.pdf`.
 - Give every empty container a type: `rows: list[ChangeRow] = []`,
@@ -74,14 +96,18 @@ Open, non-commercial project meant for public use. No F1 logos.
   Decision / Offence). Summonses and timing sheets are skipped. Citations normalised:
   `B 5.13.2`→`B5.13.2`, `B1.6.3(a)(i)`→`B1.6.3a`, Appendix L → `ISC App L Ch IV 2d`
   (same form as the Penalty Guidelines), Code articles → `ISC 12.4.1e`.
-  `uv run undercut ingest-decisions` replaces rows by source URL. LLM extraction (driver,
-  offence, penalty, outcome) is a later session.
+  `driver`, `car_number`, `team` come from the "No / Driver" and "Competitor" lines (single-
+  driver decisions only; in multi-driver tables "Competitor" heads the table, so they stay NULL).
+  `uv run undercut ingest-decisions` replaces rows by source URL; then run `uv run undercut
+  embed` (embeds rows whose embedding is NULL). LLM extraction (offence, penalty, outcome) is
+  a later session.
 - Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
   lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
   *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence
   column gap > 14pt, other words join the vertically nearest offence; categories are bold
   rows centred at x ≈ 425pt. Articles `PG.<n>`.
-- `uv run undercut ingest-regs` loads everything; replaces rows per (doc_type, section, issue).
+- `uv run undercut ingest-regs` loads everything; replaces rows per (doc_type, section, issue);
+  then `uv run undercut embed`.
 
 ## Scraper rules
 - ~1 s between requests, clear User-Agent with no personal details, skip URLs in the manifest.
