@@ -1,7 +1,7 @@
 """Database schema. Hand-written; migrations in migrations/versions mirror it.
 
 Keyword search uses a generated `tsv` column per table (Postgres full-text search).
-`embedding` is a pgvector column sized for the local model in embeddings.py, with an
+`embedding` is a pgvector column sized for the OpenAI model in embeddings.py, with an
 HNSW index for cosine distance.
 """
 
@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-EMBEDDING_DIM = 384  # bge-small native; OpenAI asked for 384 too (embeddings.py). Change = migration
+EMBEDDING_DIM = 384  # OpenAI text-embedding-3-small, shortened (embeddings.py); change = migration
 
 
 class Base(DeclarativeBase):

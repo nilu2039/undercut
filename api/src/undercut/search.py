@@ -4,7 +4,7 @@ Keyword search is Postgres full-text search. The question's words are OR-ed (`pl
 ANDs them, which returns nothing for chatty questions), so `ts_rank` rewards rows matching more.
 Article IDs in the question ("B5.13.2", "App L Ch IV 2d") get an exact-match boost, since the
 English parser splits them up.
-Vector search ranks by cosine similarity of local embeddings (embeddings.py). Hybrid fuses the
+Vector search ranks by cosine similarity of OpenAI embeddings (embeddings.py). Hybrid fuses the
 two ranked lists with reciprocal rank fusion, so neither score scale has to be calibrated.
 """
 
@@ -91,7 +91,7 @@ def keyword_search(question: str, k: int = 10) -> list[Hit]:
 
 
 def vector_search(question: str, k: int = 10) -> list[Hit]:
-    from undercut.embeddings import embed_query, literal  # loads the model only when needed
+    from undercut.embeddings import embed_query, literal
 
     return _run(_VECTOR_SQL, {"qv": literal(embed_query(question)), "k": k})
 

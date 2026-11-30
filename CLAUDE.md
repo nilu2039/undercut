@@ -32,15 +32,16 @@ Open, non-commercial project meant for public use. No F1 logos.
   (`tsv`) changes: write those migrations by hand (drop and re-add `tsv` and its index).
 
 ## Search and eval (`search.py`, `embeddings.py`, `evals.py`)
-- Embeddings: `EMBEDDING_PROVIDER` in `.env`. The project uses `openai`
-  (`text-embedding-3-small` asked for 384 dims, text up to 24,000 chars; needs `OPENAI_API_KEY`;
-  a full re-embed takes ~45 s and costs ~1 cent). `local` (the code default, so it works without
-  a key) is fastembed `BAAI/bge-small-en-v1.5` on CPU, cut to 2,000 chars (512 tokens), ~3.5 min.
-- **Vectors from different providers are not comparable, and nothing records which one made the
-  stored vectors.** After changing `EMBEDDING_PROVIDER`, run `uv run undercut embed --all` before
-  any search or eval; a mismatch gives silently wrong results, not an error.
-- Eval at k=10, 23 questions (doc recall / MRR): keyword 0.60/0.65; local vector 0.60/0.66,
-  hybrid 0.63/0.64; OpenAI vector 0.52/0.66, hybrid 0.67/0.76.
+- Embeddings: OpenAI only (`text-embedding-3-small`), needs `OPENAI_API_KEY` in `.env`. Asked
+  for 384 dims (`EMBEDDING_DIM`) rather than the native 1536: hybrid scored no worse at 384 and the
+  vectors are 4x smaller. Text up to 24,000 chars. Full re-embed ~1 min, ~1 cent. A local model
+  (fastembed bge-small) was tried and removed: worse ranking, 512-token limit (commit 865d6d1).
+- **Changing the model or dimension: re-embed everything** (`uv run undercut embed --all`, plus a
+  migration for a new dimension). Nothing checks that stored vectors match the query model; a
+  mismatch gives silently wrong results, not an error.
+- Eval at k=10, 23 questions (doc recall / MRR): keyword 0.60/0.65; hybrid (default) ~0.67/0.72–0.76.
+  OpenAI vectors differ very slightly between calls, so a re-embed alone moves MRR by ~±0.04:
+  don't read small differences as real.
 - `search(question, k, mode)`: `keyword` (FTS, question words OR-ed, exact boost for article
   IDs found in the question), `vector` (cosine), `hybrid` (default; reciprocal rank fusion of
   the top 50 of each). Refs: decisions `2026/Las Vegas Grand Prix/64`, articles `B5.13.2`,
@@ -60,9 +61,8 @@ Open, non-commercial project meant for public use. No F1 logos.
 - `uv run alembic check` after model changes (no drift between models and migrations).
 
 ## Typing rules (pyright strict)
-- pymupdf, pdfplumber, pymupdf4llm, redis and fastembed have incomplete types (the `openai` SDK
-  is typed). Only
-  `parsing/pdf.py` (PDF libs), `db.py` (`redis_ping`) and `embeddings.py` touch them, reading through `Any`
+- pymupdf, pdfplumber, pymupdf4llm and redis have incomplete types (the `openai` SDK is typed).
+  Only `parsing/pdf.py` (PDF libs) and `db.py` (`redis_ping`) touch them, reading through `Any`
   and returning our own types (`PdfLine`, `PdfSpan`, `Word`, `Stroke`, `TableBox`). Never
   import pymupdf/pdfplumber elsewhere; use `Document`/`Page` aliases from `parsing.pdf`.
 - Give every empty container a type: `rows: list[ChangeRow] = []`,
