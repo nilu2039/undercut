@@ -1,0 +1,9 @@
+{
+  "id": "pen-001",
+  "question": "What penalty did Hadjar get for driving slowly under the Safety Car in Las Vegas?",
+  "type": "decision_lookup",
+  "expected_docs": ["2026/Las Vegas Grand Prix/64"],
+  "expected_articles": ["B5.13.2"],
+  "answer_points": ["10 second time penalty", "breach of B5.13.2"],
+  "notes": "precedent: Norris, Canada 2023"
+ }
