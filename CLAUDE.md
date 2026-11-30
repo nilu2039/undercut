@@ -11,7 +11,8 @@ Open, non-commercial project meant for public use. No F1 logos.
 ## Layout
 - `api/` — all Python work (uv project, Python 3.12 pinned). Package in `api/src/undercut/`.
 - `web/` — front end, later. Leave it alone for now.
-- `docs/` — `api.md` (HTTP API reference, keep in sync with `undercut/server/`), `parser-choice.md`.
+- `docs/` — `api/` (HTTP API reference, one page per endpoint; keep in sync with `undercut/server/`),
+  `parser-choice.md`.
 - `docker-compose.yml` (repo root) — `pgvector/pgvector:pg17` + `redis:7`. `.env` at repo root
   is read by both compose and the app. Local Redis is on 6380 (6379 is taken by another project).
 - `api/data/raw/` (gitignored): `regulations/2026/`, `guidelines/`, `decisions/<season>/<event>/`
@@ -137,10 +138,21 @@ Open, non-commercial project meant for public use. No F1 logos.
   `isinstance`-check the result (`extract.py`, `answer.py`, `evals.grade_points`).
 
 ## API (`undercut/server/`, run with `uv run undercut serve`)
-- **API docs live in `docs/api.md`. Whenever an endpoint, request/response field, error, limit or
-  API setting is added or changed, update `docs/api.md` in the same change** (examples taken from
-  a real response, not invented). FastAPI's `/docs` is generated, but `docs/api.md` is the
-  human-written reference.
+- **API docs live in `docs/api/`, and every API change updates them in the same change**: a new or
+  changed endpoint, field, error, limit or API setting. Layout (matches the wisp project):
+  - `docs/api/README.md`: index. "In plain words" summary, metadata table (last updated, scope,
+    version), endpoints table linking each page, then shared sections: identity/availability,
+    document refs, request/response conventions, shared errors, known discrepancies, data and
+    privacy, suggested client workflow, evidence (links to code and tests), changelog.
+  - `docs/api/<resource>/<action>.md` per endpoint (`health/get-health.md`, `search/search-documents.md`,
+    `ask/ask-question.md`): plain words, metadata, endpoint-and-access table, parameters/body table,
+    success response field table (type, nullable, meaning) with a real example, error table
+    (status, body, when, client action), backend workflow, client notes, edge cases and
+    limitations, related endpoints and evidence, changelog.
+  - Examples come from real responses, never invented; check error shapes against the running app.
+    Bump "Last updated" and add a changelog row on every page you touch; add new pages to the
+    index table. Verify relative links resolve. FastAPI's `/docs` is generated; `docs/api/` is
+    the human-written contract.
 - `GET /health`, `GET /search?q=&k=&mode=` (hits only), `POST /ask {"question"}` → answer,
   `cited_decisions` (ref, title, FIA PDF url), `cited_articles`, `cached`.
 - `/ask` answers are cached in Redis for a day (`ask:v1:<sha256 of the lower-cased question>`) and
@@ -154,7 +166,7 @@ Open, non-commercial project meant for public use. No F1 logos.
   (`health.py`, `search.py`, `ask.py`); request/response models in `server/schemas.py`; Redis-backed
   `server/answer_cache.py` and `server/rate_limit.py`. Routes only translate HTTP to `undercut.search` /
   `undercut.answer` calls; logic stays out of them. A new endpoint = a new router module (or a
-  route in the matching one), its models in `schemas.py`, a test, and `docs/api.md`.
+  route in the matching one), its models in `schemas.py`, a test, and its `docs/api/` page.
 - API tests (`tests/test_api.py`) replace Redis (`db.cache_get/cache_set/count_hit`) and the model
   (`answer.ask`) with fakes. `answer.ask` returns cited decisions with title and FIA URL already
   looked up, so routes need no database access. Modules call these through

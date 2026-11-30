@@ -1,0 +1,152 @@
+# Undercut API reference
+
+**In plain words:** This reference covers the local HTTP API for searching 2026 FIA Formula 1
+stewards' decisions, regulations and guidelines, and for asking questions that are answered
+with cited FIA documents. Search returns ranked documents; ask returns a written answer whose
+every fact points at a real decision or article.
+
+| Metadata | Value |
+| --- | --- |
+| Last updated | 2026-11-30 |
+| Scope | Current implementation: health, search, ask |
+| API version | No version prefix; FastAPI app version `0.1.0` |
+
+Undercut is a non-commercial project, not affiliated with Formula 1 or the FIA.
+
+## Endpoints
+
+Paths are mounted directly, without prefixes. Start the server from `api/` with
+`uv run undercut serve`; the default base URL is `http://127.0.0.1:8000` (`--port` changes
+the port, `--reload` restarts on code changes). Postgres and Redis must be running
+(`docker compose up -d` at the repo root) and `OPENAI_API_KEY` must be set in the repo-root `.env`.
+
+| Method | Path | Purpose | Costs OpenAI calls |
+| --- | --- | --- | --- |
+| GET | [/health](health/get-health.md) | Probe Postgres and Redis | No |
+| GET | [/search](search/search-documents.md) | Rank documents for a query, no generated answer | 1 embedding, except `mode=keyword` |
+| POST | [/ask](ask/ask-question.md) | Answer a question with cited decisions and articles | 1 embedding + 2 chat calls; none when cached |
+
+FastAPI also serves generated interactive docs at `/docs` and the OpenAPI schema at
+`/openapi.json`. This reference is the human-written contract; the generated schema has no
+behavioural detail.
+
+## Identity and availability
+
+There is no authentication. Any caller can use every endpoint. Keep the server local: the
+default listen address is `127.0.0.1`. The only per-caller control is the
+[`/ask` rate limit](ask/ask-question.md#rate-limit-and-caching), keyed by the client IP the server sees.
+
+All endpoints are available in every environment; there are no development-only routes.
+
+## Document refs
+
+Every document is identified by a `ref`. Refs appear in search results, in answer citations
+and as inline `[ref]` markers inside answer text. They are stored as generated database
+columns, so the same ref always means the same document.
+
+| Kind | Format | Example |
+| --- | --- | --- |
+| Stewards' decision | `<season>/<event>/<document number>` | `2026/Las Vegas Grand Prix/64` |
+| Regulation article or lettered item | Section letter + article number, item letter appended | `B5.13.2`, `B1.6.3a` |
+| Penalty Guidelines row | `PG.<row>` | `PG.61` |
+| Driving Standards Guidelines section | `DSG.<letter>` | `DSG.G` |
+| International Sporting Code (cited by decisions, not stored as documents) | `ISC …` | `ISC App L Ch IV 2d`, `ISC 12.2.1i` |
+
+Guidelines (`PG.`, `DSG.`) are guidance for the stewards, not regulations. Decision refs
+contain spaces and non-ASCII characters (`São Paulo Grand Prix`); URL-encode them if you put
+them in a URL.
+
+## Shared request and response conventions
+
+- Send JSON bodies with `Content-Type: application/json`. Successful responses are
+  `application/json`.
+- JSON bodies accept unknown extra fields and ignore them.
+- Query parameters not listed on an endpoint's page are ignored.
+- There is no pagination; `/search` returns at most `k` results.
+- Every operation finishes before its response; there are no queues or background jobs.
+- `HEAD` is not supported: `HEAD /health` returns `405`.
+- CORS is not configured, so a browser app on another origin cannot call the API yet.
+- There is no request ID or rate-limit header in responses.
+
+## Shared errors
+
+Validation and routing errors use FastAPI's default JSON shape, with a `detail` field.
+
+**Validation errors (422)** list every failed field. `loc` names where the problem is
+(`query`, `body`) and which field; `input` echoes the submitted value.
+
+```json
+{
+  "detail": [
+    {
+      "type": "string_too_short",
+      "loc": ["query", "q"],
+      "msg": "String should have at least 3 characters",
+      "input": "ab",
+      "ctx": { "min_length": 3 }
+    }
+  ]
+}
+```
+
+| HTTP status | Body | Condition and client action |
+| --- | --- | --- |
+| 422 | `{"detail": [ … ]}` as above | A missing, too short/long or wrongly typed field; a missing, non-object or malformed JSON body (`type: "json_invalid"` for malformed JSON). Fix the listed fields. |
+| 404 | `{"detail": "Not Found"}` | Unknown path. Check the path. |
+| 405 | `{"detail": "Method Not Allowed"}` | Known path, wrong method, including `HEAD`. |
+| 429 | `{"detail": "limit of 30 new questions per hour reached"}` | `/ask` only: hourly limit of uncached questions reached. Wait for the next hour or ask a cached question. |
+| 500 | Plain text `Internal Server Error` (`text/plain`) | Database, Redis (for `/health`), OpenAI or an unexpected failure. Details are withheld. Retry later; the endpoints write nothing permanent, so retries are safe. |
+
+Endpoint-specific errors are on each page.
+
+## Known discrepancies
+
+- **500 responses are plain text**, not JSON. Clients must not assume every error body has
+  `detail`. Check the status and content type first.
+- **`/health` returns 500, not 503, when a dependency is down**, and it fails when Redis is
+  down even though `/ask` and `/search` keep working without Redis (see below).
+- **The `/ask` rate limit fails open:** if Redis is unavailable, `/ask` answers without caching
+  or limits. Acceptable for local use; revisit before the API is public.
+- **The rate limit uses the connecting IP.** Behind a reverse proxy every caller shares the
+  proxy's IP and therefore one limit; `X-Forwarded-For` is not read.
+
+## Data behaviour and privacy
+
+- Answers come only from documents in the local database: 2026 stewards' decisions scraped from
+  fia.com, the 2026 regulations (Sections A–F) and the two stewards' guideline documents. Events
+  not yet scraped (for example a race after the last scrape) are unknown to the API, and
+  answers say so rather than guess.
+- `/search` (in `vector` and `hybrid` mode) and `/ask` send the question text to OpenAI.
+  Do not put personal data in questions.
+- `/ask` responses, including the question text, are stored in Redis for 24 hours. The cache key
+  is a SHA-256 hash of the lower-cased question.
+- Uvicorn's access log records request paths and query strings, so `/search` queries appear in
+  the server log; `/ask` bodies do not.
+- After the data is re-ingested, re-embedded or re-extracted, the answer cache must be cleared,
+  or old answers are served for up to a day (see `CLAUDE.md`, API section).
+
+## Suggested client workflow
+
+1. Call [/health](health/get-health.md) once to confirm Postgres and Redis are up.
+2. Send the user's question to [/ask](ask/ask-question.md). Render `answer`, turning each
+   inline `[ref]` into a link: decision refs to the matching `cited_decisions[].url` (the FIA
+   PDF), article refs as labels.
+3. For a "show me the sources" view, or when an answer is thin, call
+   [/search](search/search-documents.md) with the same text to list the ranked documents.
+4. Handle `429` by telling the user to wait; cached repeats of earlier questions still work.
+
+## Evidence
+
+The reference is grounded in the [app wiring](../../api/src/undercut/server/main.py),
+[routes](../../api/src/undercut/server/routes/), [request/response models](../../api/src/undercut/server/schemas.py),
+[answer cache](../../api/src/undercut/server/answer_cache.py), [rate limit](../../api/src/undercut/server/rate_limit.py),
+[search](../../api/src/undercut/search.py), [answer pipeline](../../api/src/undercut/answer.py) and
+[settings](../../api/src/undercut/config.py). [API tests](../../api/tests/test_api.py) cover caching,
+rate limiting, validation and Redis outages with fakes. Error shapes and edge cases on these pages
+were checked against the running app on 2026-11-30.
+
+## Changelog
+
+| Date | Change |
+| --- | --- |
+| 2026-11-30 | Created the API reference (health, search, ask) from the implementation and live checks; replaces the single-page `docs/api.md`. |
