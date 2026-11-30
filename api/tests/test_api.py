@@ -1,4 +1,4 @@
-"""API tests with Redis, the database and the model replaced by fakes (no services needed)."""
+"""API tests with Redis and the model replaced by fakes (no services needed)."""
 
 from collections.abc import Iterator
 from typing import Any
@@ -7,21 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from undercut import answer, db, search
-from undercut.answer import Result, Scope
+from undercut.answer import CitedDecision, Result, Scope
 from undercut.config import get_settings
 from undercut.search import Hit
 from undercut.server.main import app
 
 LV64 = "2026/Las Vegas Grand Prix/64"
-
-
-class FakeSession:
-    def execute(self, *args: Any, **kwargs: Any) -> list[Any]:
-        return []  # no titles/URLs for cited decisions
-
-
-def fake_session() -> Iterator[FakeSession]:
-    yield FakeSession()
 
 
 CALLS: list[str] = []  # questions that reached the model (reset per test)
@@ -39,8 +30,11 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 
     def ask(question: str, k: int = 12) -> Result:
         CALLS.append(question)
+        cited = [
+            CitedDecision(LV64, "Infringement - Car 6 - Driving unnecessarily slowly", "https://example/64.pdf")
+        ]
         return Result(
-            question, f"Hadjar got 10 s [{LV64}].", [LV64], ["B5.13.2"], [], Scope(offence_types=[], events=[])
+            question, f"Hadjar got 10 s [{LV64}].", cited, ["B5.13.2"], [], Scope(offence_types=[], events=[])
         )
 
     def cache_set(key: str, value: str, ttl_seconds: int) -> None:
@@ -50,16 +44,20 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setattr(db, "cache_set", cache_set)
     monkeypatch.setattr(db, "count_hit", count_hit)
     monkeypatch.setattr(answer, "ask", ask)
-    app.dependency_overrides[db.get_session] = fake_session
     yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 def test_ask_answers_then_serves_from_cache(client: TestClient) -> None:
     first = client.post("/ask", json={"question": "What did Hadjar get in Vegas?"})
     assert first.status_code == 200
     body = first.json()
-    assert body["cited_decisions"] == [{"ref": LV64, "title": None, "url": None}]
+    assert body["cited_decisions"] == [
+        {
+            "ref": LV64,
+            "title": "Infringement - Car 6 - Driving unnecessarily slowly",
+            "url": "https://example/64.pdf",
+        }
+    ]
     assert body["cited_articles"] == ["B5.13.2"] and body["cached"] is False
 
     again = client.post("/ask", json={"question": "  what did HADJAR get in vegas? "})

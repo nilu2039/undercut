@@ -12,10 +12,12 @@ from typing import Any, Literal
 
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field, SecretStr
-from sqlalchemy import text
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
 
 from undercut.config import get_settings
 from undercut.db import get_engine
+from undercut.models import Decision
 
 MODEL = "gpt-5.4-mini"
 MAX_CHARS = 12000  # decisions average ~1,300 chars; the longest carry big lap-time tables
@@ -149,19 +151,19 @@ def extract(title: str, decision: str | None, full_text: str) -> Extraction:
 
 def extract_missing(limit: int | None = None) -> int:
     """Extract every decision whose `outcome` is NULL; commits each row. Returns how many were done."""
-    with get_engine().connect() as conn:
-        rows = conn.execute(
-            text("SELECT id, title, decision_text, full_text FROM decisions WHERE outcome IS NULL ORDER BY id")
-        ).all()
-    rows = rows[:limit] if limit is not None else rows
-    update = text(
-        "UPDATE decisions SET offence_type = :offence_type, penalty_type = :penalty_type,"
-        " penalty_value = :penalty_value, penalty_points = :penalty_points, outcome = :outcome WHERE id = :id"
+    query = (
+        select(Decision.id, Decision.title, Decision.decision_text, Decision.full_text)
+        .where(Decision.outcome.is_(None))
+        .order_by(Decision.id)
+        .limit(limit)
     )
+    with Session(get_engine()) as session:
+        rows = session.execute(query).all()
     for i, row in enumerate(rows, 1):
         result = extract(row.title, row.decision_text, row.full_text)
-        with get_engine().begin() as conn:
-            conn.execute(update, {"id": row.id, **result.model_dump()})
+        with Session(get_engine()) as session:
+            session.execute(update(Decision), [{"id": row.id, **result.model_dump()}])
+            session.commit()
         if i % 25 == 0 or i == len(rows):
             log.info("extracted %d/%d", i, len(rows))
     return len(rows)

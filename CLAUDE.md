@@ -27,7 +27,11 @@ Open, non-commercial project meant for public use. No F1 logos.
 - LangChain for LLM structured output, later LangGraph. **Hand-written, not
   delegated to LangChain** (so the core logic stays transparent and testable): article
   chunker, decisions schema + SQL, keyword/vector/hybrid search, eval harness.
-- Schema lives in `api/src/undercut/models.py`; migrations mirror it. `embedding` columns are
+- Schema lives in `api/src/undercut/models.py`; migrations mirror it. **Queries use SQLAlchemy
+  (`select()`, `update()`, ORM bulk update by id) over the models, not raw SQL**, so pyright checks
+  column names. The only raw `text()` SQL is the two ranking queries in `search.py` (FTS, pgvector,
+  UNION), kept as SQL for readability with a comment saying so; follow that pattern only when
+  Postgres features make the ORM version unreadable. `embedding` columns are
   `vector(384)` (`EMBEDDING_DIM`) with cosine HNSW indexes; a new model with another dimension
   needs a migration and a full re-embed. Alembic misses vector-dimension and generated-column
   (`tsv`) changes: write those migrations by hand (drop and re-add `tsv` and its index).
@@ -49,6 +53,9 @@ Open, non-commercial project meant for public use. No F1 logos.
   the top 50 of each). Refs: decisions `2026/Las Vegas Grand Prix/64`, articles `B5.13.2`,
   guidelines `PG.85` / `DSG.A`.
 - Decisions' `tsv` covers title, event, driver, team (weight A), decision (A), reasons (B).
+- Both tables have a generated `ref` column: decisions `2026/Las Vegas Grand Prix/64` (unique),
+  regulation chunks `B1.6.3a` / `PG.42` / `DSG.L` (one per issue). Query by `ref`; never rebuild it
+  from season/event/doc_number or section/article.
 - Golden set: `api/evals/golden-set.jsonl`, one JSON object per line (id, question, type,
   expected_docs, expected_articles, answer_points, notes). The user verifies questions by hand.
 - `uv run undercut eval [--mode keyword|vector|hybrid] [--k 10]`: doc recall@k, article
@@ -148,8 +155,9 @@ Open, non-commercial project meant for public use. No F1 logos.
   `server/answer_cache.py` and `server/rate_limit.py`. Routes only translate HTTP to `undercut.search` /
   `undercut.answer` calls; logic stays out of them. A new endpoint = a new router module (or a
   route in the matching one), its models in `schemas.py`, a test, and `docs/api.md`.
-- API tests (`tests/test_api.py`) replace Redis (`db.cache_get/cache_set/count_hit`), the database
-  (`db.get_session` override) and the model (`answer.ask`) with fakes. Modules call these through
+- API tests (`tests/test_api.py`) replace Redis (`db.cache_get/cache_set/count_hit`) and the model
+  (`answer.ask`) with fakes. `answer.ask` returns cited decisions with title and FIA URL already
+  looked up, so routes need no database access. Modules call these through
   their module (`db.x`, `answer.ask`) so tests can patch them in one place.
 
 ## Answers (`answer.py`)

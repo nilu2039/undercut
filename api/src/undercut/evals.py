@@ -75,21 +75,19 @@ def compare(label: dict[str, Any], got: dict[str, Any]) -> list[str]:
 
 def run_extraction(path: Path = EXTRACTION_LABELS) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """(label, extraction) pairs; extracts afresh from the document, not from what is stored."""
-    from sqlalchemy import text
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
 
     from undercut.db import get_engine
     from undercut.decisions.extract import extract
+    from undercut.models import Decision
 
     labels = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-    sql = text(
-        "SELECT title, decision_text, full_text FROM decisions"
-        " WHERE season::text || '/' || event || '/' || doc_number = :doc"
-    )
     pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
-    with get_engine().connect() as conn:
+    with Session(get_engine()) as session:
         for label in labels:
-            row = conn.execute(sql, {"doc": label["doc"]}).one()
-            pairs.append((label, extract(row.title, row.decision_text, row.full_text).model_dump()))
+            d = session.scalars(select(Decision).where(Decision.ref == label["doc"])).one()
+            pairs.append((label, extract(d.title, d.decision_text, d.full_text).model_dump()))
     return pairs
 
 

@@ -21,15 +21,13 @@ ID_BOOST = 1.0  # ts_rank values sit well below 1, so an exact article match alw
 _IDS = "CAST(:ids AS text[])"
 _QUERY = "replace(plainto_tsquery('english', :q)::text, '&', '|')::tsquery"
 
+# Raw SQL on purpose (the rest of the code uses SQLAlchemy over models.py): full-text ranking with the
+# OR-ed tsquery, pgvector distance and a UNION over two tables read far more clearly as SQL than as
+# ORM expressions. Column names here must follow models.py by hand; the search eval catches breakage.
+
 # Result columns: kind, ref, title, articles (decisions: cited; chunks: filled from ref in Python).
-_DECISION = (
-    "'decision' AS kind, season::text || '/' || event || '/' || doc_number AS ref, title,"
-    " coalesce(articles_cited, '{}') AS articles"
-)
-_CHUNK = (
-    "doc_type, CASE WHEN doc_type = 'guideline' AND article NOT LIKE section || '.%'"
-    " THEN section || '.' || article ELSE article END, title, '{}'::text[]"
-)
+_DECISION = "'decision' AS kind, ref, title, coalesce(articles_cited, '{}') AS articles"
+_CHUNK = "doc_type, ref, title, '{}'::text[]"
 
 # shortcut: both queries rank every issue in regulation_chunks; filter to the latest issue once
 # several are loaded.

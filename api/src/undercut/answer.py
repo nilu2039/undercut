@@ -16,12 +16,14 @@ from typing import Any
 
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field, SecretStr
-from sqlalchemy import text
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from undercut.config import get_settings
 from undercut.db import get_engine
 from undercut.decisions.extract import OffenceType
 from undercut.decisions.header import citations
+from undercut.models import Decision, RegulationChunk
 from undercut.search import Hit, search
 
 MODEL = "gpt-5.4-mini"
@@ -65,42 +67,39 @@ outcome). If the documents don't answer the question, say so instead of guessing
 starting PG. or DSG.) are guidance, not regulations. A MATCHING DECISIONS table, when present, lists
 every 2026 decision of the asked-about kind: use it for counts and consistency. Be concise."""
 
-# Decision and chunk refs, built the same way as in search.py.
-_DECISION_SQL = text("""
-    SELECT season::text || '/' || event || '/' || doc_number AS ref, title, driver, team, session,
-           offence_type, penalty_type, penalty_value, penalty_points, outcome, articles_cited,
-           coalesce(decision_text, '') AS decision, coalesce(reason_text, full_text) AS reason
-    FROM decisions WHERE season::text || '/' || event || '/' || doc_number = ANY(CAST(:refs AS text[]))
-""")
-_CHUNK_SQL = text("""
-    SELECT ref, doc_type, title, text FROM (
-        SELECT CASE WHEN doc_type = 'guideline' AND article NOT LIKE section || '.%'
-                    THEN section || '.' || article ELSE article END AS ref, doc_type, title, text
-        FROM regulation_chunks) c
-    WHERE ref = ANY(CAST(:refs AS text[]))
-""")
 
-
-_EVENTS_SQL = text("SELECT DISTINCT event FROM decisions ORDER BY event")
-_MATCHING_SQL = text("""
-    SELECT season::text || '/' || event || '/' || doc_number AS ref, event, title, driver, session,
-           offence_type, penalty_type, penalty_value, penalty_points, outcome
-    FROM decisions
-    WHERE offence_type = ANY(CAST(:types AS text[]))
-      AND (cardinality(CAST(:events AS text[])) = 0 OR event = ANY(CAST(:events AS text[])))
-    ORDER BY date NULLS LAST, event, doc_number
-    LIMIT :n
-""")
+@dataclass
+class CitedDecision:
+    ref: str  # "2026/Las Vegas Grand Prix/64"
+    title: str | None
+    url: str | None  # the FIA PDF
 
 
 @dataclass
 class Result:
     question: str
     answer: str
-    cited_docs: list[str]
+    cited_decisions: list[CitedDecision]
     cited_articles: list[str]
     hits: list[Hit]
     scope: Scope
+
+    @property
+    def cited_docs(self) -> list[str]:
+        return [d.ref for d in self.cited_decisions]
+
+
+def cited_decisions(refs: list[str]) -> list[CitedDecision]:
+    """Title and FIA PDF link for each cited decision ref, in citation order."""
+    query = select(Decision.ref, Decision.title, Decision.source_url).where(Decision.ref.in_(refs))
+    with Session(get_engine()) as session:
+        rows = {r.ref: r for r in session.execute(query)}
+    return [
+        CitedDecision(ref, rows[ref].title, rows[ref].source_url)
+        if ref in rows
+        else CitedDecision(ref, None, None)
+        for ref in refs
+    ]
 
 
 def _structured(schema: type[BaseModel], system: str, user: str) -> object:
@@ -109,8 +108,8 @@ def _structured(schema: type[BaseModel], system: str, user: str) -> object:
 
 
 def scope(question: str) -> Scope:
-    with get_engine().connect() as conn:
-        events = [str(e) for e in conn.execute(_EVENTS_SQL).scalars()]
+    with Session(get_engine()) as session:
+        events = list(session.scalars(select(Decision.event).distinct().order_by(Decision.event)))
     out = _structured(Scope, SCOPE_PROMPT.format(events="; ".join(events)), question)
     if not isinstance(out, Scope):
         raise TypeError(f"unexpected structured output: {type(out).__name__}")
@@ -118,16 +117,21 @@ def scope(question: str) -> Scope:
     return out
 
 
-def matching(s: Scope) -> list[Any]:
+def matching(s: Scope) -> list[Decision]:
     """Every decision of the scoped offence types (and events), oldest first."""
     if not s.offence_types:
         return []
-    params = {"types": list(s.offence_types), "events": s.events, "n": MAX_TABLE_ROWS}
-    with get_engine().connect() as conn:
-        return list(conn.execute(_MATCHING_SQL, params))
+    query = select(Decision).where(Decision.offence_type.in_(s.offence_types))
+    if s.events:
+        query = query.where(Decision.event.in_(s.events))
+    query = query.order_by(Decision.date.nulls_last(), Decision.event, Decision.doc_number).limit(
+        MAX_TABLE_ROWS
+    )
+    with Session(get_engine()) as session:
+        return list(session.scalars(query))
 
 
-def table(rows: list[Any]) -> str:
+def table(rows: list[Decision]) -> str:
     lines = [
         f"[{r.ref}] {r.title} | driver: {r.driver or '-'} | session: {r.session or '-'} | outcome: {r.outcome}"
         f" | penalty: {r.penalty_type} {r.penalty_value or ''}"
@@ -141,9 +145,11 @@ def table(rows: list[Any]) -> str:
 def context(hits: list[Hit]) -> str:
     """One block per hit, in rank order."""
     refs = [h.ref for h in hits]
-    with get_engine().connect() as conn:
-        decisions = {r.ref: r for r in conn.execute(_DECISION_SQL, {"refs": refs})}
-        chunks = {r.ref: r for r in conn.execute(_CHUNK_SQL, {"refs": refs})}
+    with Session(get_engine()) as session:
+        decisions = {d.ref: d for d in session.scalars(select(Decision).where(Decision.ref.in_(refs)))}
+        chunks = {
+            c.ref: c for c in session.scalars(select(RegulationChunk).where(RegulationChunk.ref.in_(refs)))
+        }
     blocks: list[str] = []
     for ref in refs:
         if d := decisions.get(ref):
@@ -154,7 +160,7 @@ def context(hits: list[Hit]) -> str:
                 f"Offence: {d.offence_type}; outcome: {d.outcome}; penalty: {d.penalty_type}"
                 f" {d.penalty_value or ''}{points}\n"
                 f"Articles cited: {', '.join(d.articles_cited or []) or '-'}\n"
-                f"Decision: {d.decision}\nReasons: {d.reason[:REASON_CHARS]}"
+                f"Decision: {d.decision_text or ''}\nReasons: {(d.reason_text or d.full_text)[:REASON_CHARS]}"
             )
         elif c := chunks.get(ref):
             kind = "GUIDELINE" if c.doc_type == "guideline" else "REGULATION"
@@ -202,7 +208,12 @@ def ask(question: str, k: int = K) -> Result:
     if not isinstance(out, Answer):
         raise TypeError(f"unexpected structured output: {type(out).__name__}")
     # known refs: retrieved docs, the articles retrieved decisions cite, and the matching-decision rows
-    known = {h.ref for h in hits} | {a for h in hits for a in h.articles} | {str(r.ref) for r in rows}
+    known = {h.ref for h in hits} | {a for h in hits for a in h.articles} | {r.ref for r in rows}
     return Result(
-        question, out.answer, keep_known(out.cited_docs, known), keep_known(out.cited_articles, known), hits, s
+        question,
+        out.answer,
+        cited_decisions(keep_known(out.cited_docs, known)),
+        keep_known(out.cited_articles, known),
+        hits,
+        s,
     )

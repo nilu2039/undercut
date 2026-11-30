@@ -6,6 +6,7 @@ HNSW index for cosine distance.
 """
 
 import datetime as dt
+from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -43,6 +44,7 @@ class RegulationChunk(Base):
         UniqueConstraint("doc_type", "section", "article", "issue", name="uq_reg_chunk"),
         Index("ix_reg_chunks_tsv", "tsv", postgresql_using="gin"),
         Index("ix_reg_chunks_article", "section", "article"),
+        Index("ix_reg_chunks_ref", "ref"),
         Index(
             "ix_reg_chunks_embedding",
             "embedding",
@@ -55,6 +57,16 @@ class RegulationChunk(Base):
     doc_type: Mapped[str] = mapped_column(String(16))  # 'regulation' | 'guideline'
     section: Mapped[str] = mapped_column(String(16))  # 'A'..'F', or e.g. 'DSG' / 'PG'
     article: Mapped[str] = mapped_column(String(32))  # e.g. 'B1.6.3a'
+    # The ref used in search, answers and citations: "B1.6.3a", "PG.42", and "DSG.L" for guideline
+    # sections stored as plain letters. Not unique: one row per issue.
+    ref: Mapped[str] = mapped_column(
+        String(48),
+        Computed(
+            "CASE WHEN doc_type = 'guideline' AND article NOT LIKE section || '.%'"
+            " THEN section || '.' || article ELSE article END",
+            persisted=True,
+        ),
+    )
     parent_article: Mapped[str | None] = mapped_column(String(32))
     kind: Mapped[str] = mapped_column(String(16))  # article | item | appendix | guideline
     part: Mapped[str | None] = mapped_column(Text)  # "ARTICLE B1: ORGANISATION OF A COMPETITION"
@@ -64,7 +76,7 @@ class RegulationChunk(Base):
     issue: Mapped[int] = mapped_column(Integer)
     issue_date: Mapped[dt.date | None] = mapped_column(Date)
     source_pdf: Mapped[str] = mapped_column(Text)
-    embedding = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
+    embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)  # numpy array when loaded
     tsv = mapped_column(
         TSVECTOR,
         Computed(
@@ -101,6 +113,7 @@ class Decision(Base):
         UniqueConstraint("season", "event", "doc_number", name="uq_decision_doc"),
         Index("ix_decisions_tsv", "tsv", postgresql_using="gin"),
         Index("ix_decisions_articles", "articles_cited", postgresql_using="gin"),
+        Index("ix_decisions_ref", "ref", unique=True),
         Index(
             "ix_decisions_embedding",
             "embedding",
@@ -112,6 +125,10 @@ class Decision(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     season: Mapped[int] = mapped_column(Integer)
     doc_number: Mapped[int] = mapped_column(Integer)
+    # The ref used everywhere (search, answers, citations, API): "2026/Las Vegas Grand Prix/64".
+    ref: Mapped[str] = mapped_column(
+        Text, Computed("season::text || '/' || event || '/' || doc_number::text", persisted=True)
+    )
     event: Mapped[str] = mapped_column(Text)
     session: Mapped[str | None] = mapped_column(Text)
     # Attribute names shadow the stdlib types inside this class body, hence `dt.` everywhere.
@@ -137,7 +154,7 @@ class Decision(Base):
     source_url: Mapped[str] = mapped_column(Text, unique=True)
     source_pdf: Mapped[str] = mapped_column(Text)
     fetched_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    embedding = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
+    embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)  # numpy array when loaded
     tsv = mapped_column(
         TSVECTOR,
         Computed(

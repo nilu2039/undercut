@@ -75,7 +75,9 @@ def ask(question: str, k: int = typer.Option(12, help="Documents given to the mo
 
     result = run(question, k)
     typer.echo(result.answer)
-    typer.echo(f"\ncited docs: {', '.join(result.cited_docs) or '-'}")
+    typer.echo("\ncited decisions:" if result.cited_decisions else "\ncited decisions: -")
+    for d in result.cited_decisions:
+        typer.echo(f"  {d.ref}  {d.url or ''}")
     typer.echo(f"cited articles: {', '.join(result.cited_articles) or '-'}")
 
 

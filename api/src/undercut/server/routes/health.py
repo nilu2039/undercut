@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from undercut import db
@@ -11,6 +11,6 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health")
 def health(session: Session = Depends(db.get_session)) -> HealthResponse:
-    session.execute(text("select 1"))
+    session.execute(select(1))
     db.redis_ping(get_settings().redis_url)
     return HealthResponse(status="ok", postgres="ok", redis="ok")
