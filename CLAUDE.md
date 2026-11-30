@@ -68,8 +68,14 @@ Open, non-commercial project meant for public use. No F1 logos.
   replaced by a new B1.5.11 under the same number).
 - Article IDs: no letter-suffixed headings exist in 2026; `B1.6.3a` / `B1.6.3(a)(i)` /
   `B 5.13.2` in decisions are lettered items or spacing variants → normalise citations.
-- Decisions: header fields by regex on `pymupdf.get_text()` page 1 (label line, value line);
-  body from pymupdf4llm. LLM extraction (driver, offence, penalty) is a later session.
+- Decisions (`decisions/header.py`, `decisions/pipeline.py`): header and body fields from
+  plain text (label line, then value lines; `\xa0` normalised). `full_text` from pymupdf4llm.
+  A decision = from The Stewards AND (a `Decision` field OR title starting Infringement /
+  Decision / Offence). Summonses and timing sheets are skipped. Citations normalised:
+  `B 5.13.2`→`B5.13.2`, `B1.6.3(a)(i)`→`B1.6.3a`, Appendix L → `ISC App L Ch IV 2d`
+  (same form as the Penalty Guidelines), Code articles → `ISC 12.4.1e`.
+  `uv run undercut ingest-decisions` replaces rows by source URL. LLM extraction (driver,
+  offence, penalty, outcome) is a later session.
 - Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
   lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
   *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence
@@ -79,4 +85,8 @@ Open, non-commercial project meant for public use. No F1 logos.
 
 ## Scraper rules
 - ~1 s between requests, clear User-Agent with no personal details, skip URLs in the manifest.
+- fia.com rate-limits downloads: ~100–120 files, then HTTP 429 (no Retry-After) for ~45 min.
+  The scraper waits 60 s on a 429, skips a file after 3 tries (next run retries it), and by
+  default downloads only Infringement / Decision / Offence titles (`--all` for everything).
+  For a full season use `SCRAPER_DELAY_SECONDS=3`.
 - Run by hand after each race (`uv run undercut scrape`). Scheduling comes in 2027.

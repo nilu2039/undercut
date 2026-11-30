@@ -33,9 +33,10 @@ Regulation and guideline PDFs go in `api/data/raw/regulations/<season>/` and
 ## Commands
 
 ```bash
-uv run undercut scrape --season 2026            # download new FIA documents (safe to re-run)
+uv run undercut scrape --season 2026            # download new stewards' decisions (safe to re-run; --all for every document)
 uv run undercut scrape --event "Las Vegas" --dry-run
 uv run undercut ingest-regs                     # regulations + guidelines -> Postgres (safe to re-run)
+uv run undercut ingest-decisions                # downloaded stewards' decisions -> Postgres (safe to re-run)
 uv run undercut serve                           # FastAPI on :8000, /health
 uv run pytest
 uv run pyright                                  # type check (same engine as VS Code Pylance)

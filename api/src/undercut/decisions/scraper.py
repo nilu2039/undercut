@@ -34,6 +34,7 @@ import httpx
 from bs4 import BeautifulSoup, Tag
 
 from undercut.config import Settings, get_settings
+from undercut.decisions.header import DECISION_TITLE
 
 log = logging.getLogger(__name__)
 
@@ -69,6 +70,17 @@ def slugify(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 
+RATE_LIMIT_WAIT = 60.0  # seconds, when a 429 has no usable Retry-After header
+
+
+def retry_after(header: str | None) -> float:
+    """Seconds to wait from a Retry-After header (delta-seconds form), else RATE_LIMIT_WAIT."""
+    try:
+        return max(float(header), 1.0) if header else RATE_LIMIT_WAIT
+    except ValueError:  # the HTTP-date form: not worth parsing for this site
+        return RATE_LIMIT_WAIT
+
+
 class PoliteClient:
     """httpx client that waits `delay` seconds between requests and retries transient errors."""
 
@@ -95,6 +107,9 @@ class PoliteClient:
                     resp.raise_for_status()
                     return resp
                 log.warning("HTTP %s for %s (attempt %d)", resp.status_code, url, attempt)
+                if resp.status_code == 429:  # rate limited: wait as long as the server asks
+                    time.sleep(retry_after(resp.headers.get("Retry-After")))
+                    continue
             except httpx.TransportError as exc:
                 log.warning("%s for %s (attempt %d)", exc, url, attempt)
             time.sleep(2**attempt)
@@ -229,8 +244,12 @@ def scrape(
     event_filter: str | None = None,
     limit: int | None = None,
     dry_run: bool = False,
+    decisions_only: bool = True,
     settings: Settings | None = None,
 ) -> list[ManifestEntry]:
+    """Download new documents. decisions_only skips titles that are not Infringement /
+    Decision / Offence: fia.com rate-limits downloads, and timing sheets, grids and
+    summonses are never loaded (a summons' content is repeated in its decision)."""
     settings = settings or get_settings()
     mpath = manifest_path(settings)
     seen = load_manifest(mpath)
@@ -238,8 +257,15 @@ def scrape(
     new: list[ManifestEntry] = []
     try:
         links = collect_links(client, season, event_filter)
-        todo = [link for link in links if link.url not in seen]
-        log.info("%d links, %d already downloaded, %d to fetch", len(links), len(links) - len(todo), len(todo))
+        new_links = [link for link in links if link.url not in seen]
+        todo = [link for link in new_links if DECISION_TITLE.match(link.title)] if decisions_only else new_links
+        log.info(
+            "%d links, %d already downloaded, %d skipped (not decisions), %d to fetch",
+            len(links),
+            len(links) - len(new_links),
+            len(new_links) - len(todo),
+            len(todo),
+        )
         if limit is not None:
             todo = todo[:limit]
         if dry_run:
@@ -248,9 +274,15 @@ def scrape(
             return []
 
         mpath.parent.mkdir(parents=True, exist_ok=True)
+        failed = 0
         for link in todo:
             dest = target_path(settings, season, link)
-            resp = client.get(link.url)
+            try:
+                resp = client.get(link.url)
+            except RuntimeError as exc:  # skip it; the next run retries URLs not in the manifest
+                log.error("%s", exc)
+                failed += 1
+                continue
             if not resp.content.startswith(b"%PDF"):
                 log.warning("not a PDF, skipping: %s", link.url)
                 continue
@@ -273,6 +305,8 @@ def scrape(
                 f.write(json.dumps(asdict(entry), ensure_ascii=False) + "\n")
             new.append(entry)
             log.info("saved %s", entry.filename)
+        if failed:
+            log.warning("%d files failed; run the scrape again to retry them", failed)
     finally:
         client.close()
     return new

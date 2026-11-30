@@ -9,6 +9,7 @@ from undercut.decisions.scraper import (
     load_manifest,
     parse_ajax_event,
     parse_event_list,
+    retry_after,
 )
 
 LISTING = """
@@ -76,3 +77,9 @@ def test_load_manifest_skips_blank_lines(tmp_path: Path):
     p.write_text('{"url": "a"}\n\n{"url": "b"}\n')
     assert set(load_manifest(p)) == {"a", "b"}
     assert load_manifest(tmp_path / "missing.jsonl") == {}
+
+
+def test_retry_after():
+    assert retry_after("120") == 120.0
+    assert retry_after(None) == 60.0
+    assert retry_after("Wed, 21 Oct 2026 07:28:00 GMT") == 60.0  # HTTP-date form: fall back

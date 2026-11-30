@@ -21,11 +21,12 @@ def scrape(
     event: str | None = typer.Option(None, help="Only events whose name contains this text."),
     limit: int | None = typer.Option(None, help="Download at most this many new files."),
     dry_run: bool = typer.Option(False, "--dry-run", help="List what would be downloaded."),
+    all_documents: bool = typer.Option(False, "--all", help="Also download non-decision documents."),
 ) -> None:
-    """Download FIA F1 document PDFs for a season (skips ones already in the manifest)."""
+    """Download stewards' decision PDFs for a season (skips ones already in the manifest)."""
     from undercut.decisions.scraper import scrape as run
 
-    new = run(season=season, event_filter=event, limit=limit, dry_run=dry_run)
+    new = run(season=season, event_filter=event, limit=limit, dry_run=dry_run, decisions_only=not all_documents)
     if not dry_run:
         typer.echo(f"downloaded {len(new)} new files")
 
@@ -34,6 +35,15 @@ def scrape(
 def ingest_regs(season: int = typer.Option(2026, help="Season year.")) -> None:
     """Parse regulation and guideline PDFs into regulation_chunks / regulation_changes."""
     from undercut.regulations.pipeline import ingest
+
+    for name, n in ingest(season=season).items():
+        typer.echo(f"{name}: {n}")
+
+
+@app.command("ingest-decisions")
+def ingest_decisions(season: int = typer.Option(2026, help="Season year.")) -> None:
+    """Load downloaded stewards' decisions into the decisions table (safe to re-run)."""
+    from undercut.decisions.pipeline import ingest
 
     for name, n in ingest(season=season).items():
         typer.echo(f"{name}: {n}")
