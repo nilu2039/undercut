@@ -49,6 +49,22 @@ def ingest_decisions(season: int = typer.Option(2026, help="Season year.")) -> N
         typer.echo(f"{name}: {n}")
 
 
+@app.command("eval")
+def eval_retrieval(k: int = typer.Option(10, help="Score the top k search results.")) -> None:
+    """Score keyword search against evals/golden-set.jsonl (recall@k and MRR)."""
+    from undercut.evals import mean, run
+
+    def fmt(v: float | None) -> str:
+        return "   -" if v is None else f"{v:4.2f}"
+
+    scores = run(k=k)
+    typer.echo(f"{'id':<10} {'type':<17} doc@{k:<3} art@{k:<3}   rr")
+    for s in scores:
+        typer.echo(f"{s.id:<10} {s.type:<17} {fmt(s.doc_recall):>6} {fmt(s.article_recall):>6} {fmt(s.rr):>6}")
+    doc, art, mrr = (mean([getattr(s, f) for s in scores]) for f in ("doc_recall", "article_recall", "rr"))
+    typer.echo(f"\nmean doc recall@{k} {fmt(doc)}  article recall@{k} {fmt(art)}  MRR {fmt(mrr)}")
+
+
 @app.command()
 def serve(reload: bool = False, port: int = 8000) -> None:
     """Run the FastAPI app."""
