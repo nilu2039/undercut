@@ -25,6 +25,7 @@ dependencies = [
     # CLI
     "typer>=0.15",
     "fastembed>=0.9.1",
+    "openai>=3.60.0",
 ]
 
 [project.scripts]

@@ -50,11 +50,13 @@ def ingest_decisions(season: int = typer.Option(2026, help="Season year.")) -> N
 
 
 @app.command()
-def embed() -> None:
+def embed(
+    everything: bool = typer.Option(False, "--all", help="Re-embed every row (after switching provider)."),
+) -> None:
     """Embed regulation chunks and decisions that have no embedding yet (run after ingest)."""
     from undercut.embeddings import embed_missing
 
-    for name, n in embed_missing().items():
+    for name, n in embed_missing(everything).items():
         typer.echo(f"{name}: {n}")
 
 

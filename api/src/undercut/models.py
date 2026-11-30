@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-EMBEDDING_DIM = 384  # BAAI/bge-small-en-v1.5 (embeddings.MODEL); changing it needs a migration
+EMBEDDING_DIM = 384  # bge-small native; OpenAI asked for 384 too (embeddings.py). Change = migration
 
 
 class Base(DeclarativeBase):

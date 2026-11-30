@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://undercut:undercut@localhost:5432/undercut"
     redis_url: str = "redis://localhost:6379/0"
 
+    embedding_provider: str = "local"  # "local" | "openai" (see embeddings.py)
+    openai_api_key: str | None = None
+
     data_dir: Path = API_ROOT / "data"
 
     scraper_user_agent: str = "undercut/0.1 (non-commercial research project)"
