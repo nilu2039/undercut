@@ -88,7 +88,8 @@ Offence rules:
 - erratic_or_slow_driving: erratic or unnecessarily slow driving NOT under Safety Car / VSC.
 - safety_car_vsc: SC/VSC procedures, SC2-SC1 or ECU minimum times, slow or erratic driving behind SC/VSC,
   overtaking the Safety Car.
-- unsafe_release: any pit or garage release breach (B1.6.2), incl. "released in an unsafe condition".
+- unsafe_release: any pit or garage release breach (B1.6.2), incl. "released in an unsafe condition",
+  and a car released from its pit stop with equipment still attached even when titled "Unsafe act".
 - start_procedure: starting/grid procedure and practice starts, even when cited as Race Director instructions.
 - race_director_instructions: any other failure to follow the Race Director's instructions or event notes.
 - pit_lane_other: pit entry white line, reversing in the pit lane, pit exit incidents, even when cited as
@@ -96,7 +97,8 @@ Offence rules:
 - power_unit: changes of power unit (PU) elements. parc_ferme: changes made under parc fermé. If both
   apply, pick the one that produced the penalty (a pit-lane start means parc_ferme).
 - technical: car legality / technical non-conformity. unsafe_act: unsafe acts, driving an unsafe car on
-  track, abandoning the car incorrectly (not pit releases). misconduct: ISC 12.2.1 l) conduct.
+  track, abandoning the car incorrectly. NOT pit stops: a car released with a jack, blower or other
+  equipment still attached is unsafe_release, whatever the title says. misconduct: ISC 12.2.1 l) conduct.
   media_commitments: media or post-race duties.
 - tyres: tyre allocation, use or return of tyres (Section B tyre articles), not car legality.
 - red_flag_or_light: any red-flag procedure breach (incl. working on the car during a suspension) and

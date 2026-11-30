@@ -116,14 +116,28 @@ Open, non-commercial project meant for public use. No F1 logos.
   cases (practice starts → `start_procedure`; pit-lane start → `parc_ferme`; SC/VSC slow driving
   → `safety_car_vsc`). Change a category = update the Literal, the prompt and the labels together.
 - One primary offence per decision; all cited articles stay in `articles_cited`.
-- `uv run undercut eval-extraction` re-extracts the 30 hand labels in
+- `uv run undercut eval-extraction` re-extracts the 31 hand labels in
   `api/evals/extraction-labels.jsonl` and scores each field (`penalty_value` is checked by eye).
-  Last run: 29/30 rows exact. The model varies slightly between runs on borderline cases (formal
+  Last run: 30/31 rows exact. The model varies slightly between runs on borderline cases (formal
   warning vs reprimand, Russell's Canada "Unsafe act" vs misconduct): ~1 in 30 flips per run.
 - After changing the prompt or categories, clear the five columns and re-extract all decisions
   (~12 min, cents) so every row follows the same rules.
 - LangChain's `with_structured_output` is partially typed: read it through `Any` and
-  `isinstance`-check the result (only in `extract.py`).
+  `isinstance`-check the result (`extract.py`, `answer.py`, `evals.grade_points`).
+
+## Answers (`answer.py`)
+- `uv run undercut ask "question"`: hybrid search (top 12) → context blocks (decisions with
+  driver, session, extracted offence/penalty/points/outcome, cited articles, decision and first
+  1,500 chars of reasons; regulation/guideline chunks with text) → OpenAI `gpt-5.4-mini`
+  structured output: answer with inline `[ref]` citations + `cited_docs` + `cited_articles`.
+- Citations not in the context (retrieved refs and the articles retrieved decisions cite) are
+  dropped and logged, so every cited ref is a real retrieved document.
+- `uv run undercut eval-answers`: per golden question, cited-doc recall and cited-article recall
+  against `expected_docs` / `expected_articles`, and an LLM grader (same model) marks each
+  `answer_points` item covered or not. Missed points are printed for review.
+  First baseline (23 questions): cited-doc recall 0.66, cited-article recall 0.68, answer points
+  0.57. Lookups score 1.00; precedent and paraphrase questions are weak, mostly because the
+  needed decisions are not in the top 12 retrieved.
 - Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
   lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
   *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence

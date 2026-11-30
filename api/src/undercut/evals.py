@@ -93,3 +93,72 @@ def run_extraction(path: Path = EXTRACTION_LABELS) -> list[tuple[dict[str, Any],
                 (label, extract(document_text(row.title, row.decision_text, row.full_text)).model_dump())
             )
     return pairs
+
+
+# --- answers ------------------------------------------------------------------------------------
+
+
+@dataclass
+class AnswerScore:
+    id: str
+    type: str
+    doc_recall: float | None  # expected_docs the answer cites
+    article_recall: float | None  # expected_articles the answer cites
+    points: float | None  # answer_points the grader finds covered
+    missed: list[str]  # answer_points not covered
+
+
+def citation_recall(
+    item: dict[str, Any], cited_docs: list[str], cited_articles: list[str]
+) -> tuple[float | None, float | None]:
+    docs: list[str] = list(item.get("expected_docs") or [])
+    articles: list[str] = list(item.get("expected_articles") or [])
+    return (
+        _recall(docs, lambda d: d in cited_docs),
+        _recall(articles, lambda e: any(_covers(e, a) for a in cited_articles)),
+    )
+
+
+GRADER = """You grade an answer about FIA Formula 1 stewards' decisions against expected points.
+For each numbered point, say whether the answer states it (same facts; wording may differ; a point
+is not covered if the answer contradicts it or only hints at it). Return one boolean per point, in order."""
+
+
+def grade_points(answer: str, points: list[str]) -> list[bool]:
+    from pydantic import BaseModel
+
+    from undercut.answer import llm  # same model and key as the answers
+
+    class Grade(BaseModel):
+        covered: list[bool]
+
+    numbered = "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1))
+    model: Any = llm()  # langchain's with_structured_output is partially typed: read via Any, check below
+    out: object = model.with_structured_output(Grade).invoke(
+        [("system", GRADER), ("user", f"Expected points:\n{numbered}\n\nAnswer:\n{answer}")]
+    )
+    if not isinstance(out, Grade) or len(out.covered) != len(points):
+        raise ValueError(f"grader returned {out!r} for {len(points)} points")
+    return out.covered
+
+
+def run_answers(path: Path = GOLDEN_SET) -> list[AnswerScore]:
+    from undercut.answer import ask
+
+    scores: list[AnswerScore] = []
+    for item in (json.loads(line) for line in path.read_text().splitlines() if line.strip()):
+        result = ask(item["question"])
+        points: list[str] = list(item.get("answer_points") or [])
+        covered = grade_points(result.answer, points) if points else []
+        doc, art = citation_recall(item, result.cited_docs, result.cited_articles)
+        scores.append(
+            AnswerScore(
+                id=str(item["id"]),
+                type=str(item.get("type", "")),
+                doc_recall=doc,
+                article_recall=art,
+                points=sum(covered) / len(covered) if covered else None,
+                missed=[p for p, ok in zip(points, covered, strict=True) if not ok],
+            )
+        )
+    return scores

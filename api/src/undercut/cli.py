@@ -68,6 +68,37 @@ def extract(limit: int | None = typer.Option(None, help="Extract at most this ma
     typer.echo(f"extracted: {extract_missing(limit)}")
 
 
+@app.command()
+def ask(question: str, k: int = typer.Option(12, help="Documents given to the model.")) -> None:
+    """Answer a question from the FIA documents, with cited refs."""
+    from undercut.answer import ask as run
+
+    result = run(question, k)
+    typer.echo(result.answer)
+    typer.echo(f"\ncited docs: {', '.join(result.cited_docs) or '-'}")
+    typer.echo(f"cited articles: {', '.join(result.cited_articles) or '-'}")
+
+
+@app.command("eval-answers")
+def eval_answers() -> None:
+    """Answer every golden question; score cited docs/articles and graded answer points."""
+    from undercut.evals import mean, run_answers
+
+    def fmt(v: float | None) -> str:
+        return "   -" if v is None else f"{v:4.2f}"
+
+    scores = run_answers()
+    typer.echo(f"{'id':<10} {'type':<17}   docs   arts points")
+    for s in scores:
+        typer.echo(
+            f"{s.id:<10} {s.type:<17} {fmt(s.doc_recall):>6} {fmt(s.article_recall):>6} {fmt(s.points):>6}"
+        )
+        for p in s.missed:
+            typer.echo(f"{'':<29}missed: {p}")
+    doc, art, pts = (mean([getattr(s, f) for s in scores]) for f in ("doc_recall", "article_recall", "points"))
+    typer.echo(f"\nmean cited-doc recall {fmt(doc)}  cited-article recall {fmt(art)}  answer points {fmt(pts)}")
+
+
 @app.command("eval-extraction")
 def eval_extraction() -> None:
     """Score LLM extraction against evals/extraction-labels.jsonl (field by field)."""
