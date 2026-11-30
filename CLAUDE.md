@@ -11,6 +11,7 @@ Open, non-commercial project meant for public use. No F1 logos.
 ## Layout
 - `api/` — all Python work (uv project, Python 3.12 pinned). Package in `api/src/undercut/`.
 - `web/` — front end, later. Leave it alone for now.
+- `docs/` — `api.md` (HTTP API reference, keep in sync with `undercut/server/`), `parser-choice.md`.
 - `docker-compose.yml` (repo root) — `pgvector/pgvector:pg17` + `redis:7`. `.env` at repo root
   is read by both compose and the app. Local Redis is on 6380 (6379 is taken by another project).
 - `api/data/raw/` (gitignored): `regulations/2026/`, `guidelines/`, `decisions/<season>/<event>/`
@@ -63,7 +64,7 @@ Open, non-commercial project meant for public use. No F1 logos.
 
 ## Typing rules (pyright strict)
 - pymupdf, pdfplumber, pymupdf4llm and redis have incomplete types (the `openai` SDK is typed).
-  Only `parsing/pdf.py` (PDF libs) and `db.py` (`redis_ping`) touch them, reading through `Any`
+  Only `parsing/pdf.py` (PDF libs) and `db.py` (`redis_ping`, cache/counter helpers) touch them, reading through `Any`
   and returning our own types (`PdfLine`, `PdfSpan`, `Word`, `Stroke`, `TableBox`). Never
   import pymupdf/pdfplumber elsewhere; use `Document`/`Page` aliases from `parsing.pdf`.
 - Give every empty container a type: `rows: list[ChangeRow] = []`,
@@ -117,14 +118,39 @@ Open, non-commercial project meant for public use. No F1 logos.
   cases (practice starts → `start_procedure`; pit-lane start → `parc_ferme`; SC/VSC slow driving
   → `safety_car_vsc`). Change a category = update the Literal, the prompt and the labels together.
 - One primary offence per decision; all cited articles stay in `articles_cited`.
-- `uv run undercut eval-extraction` re-extracts the 31 hand labels in
+- `apply_title_rules` overrides the model where the prompt wasn't enough: a title containing
+  "practice start" is always `start_procedure` (the text cites Race Director instructions).
+- `uv run undercut eval-extraction` re-extracts the 32 hand labels in
   `api/evals/extraction-labels.jsonl` and scores each field (`penalty_value` is checked by eye).
-  Last run: 30/31 rows exact. The model varies slightly between runs on borderline cases (formal
+  Last run: 31/32 rows exact. The model varies slightly between runs on borderline cases (formal
   warning vs reprimand, Russell's Canada "Unsafe act" vs misconduct): ~1 in 30 flips per run.
 - After changing the prompt or categories, clear the five columns and re-extract all decisions
   (~12 min, cents) so every row follows the same rules.
 - LangChain's `with_structured_output` is partially typed: read it through `Any` and
   `isinstance`-check the result (`extract.py`, `answer.py`, `evals.grade_points`).
+
+## API (`undercut/server/`, run with `uv run undercut serve`)
+- **API docs live in `docs/api.md`. Whenever an endpoint, request/response field, error, limit or
+  API setting is added or changed, update `docs/api.md` in the same change** (examples taken from
+  a real response, not invented). FastAPI's `/docs` is generated, but `docs/api.md` is the
+  human-written reference.
+- `GET /health`, `GET /search?q=&k=&mode=` (hits only), `POST /ask {"question"}` → answer,
+  `cited_decisions` (ref, title, FIA PDF url), `cited_articles`, `cached`.
+- `/ask` answers are cached in Redis for a day (`ask:v1:<sha256 of the lower-cased question>`) and
+  limited to `ASK_LIMIT_PER_HOUR` (30) uncached questions per client IP per hour (429 after). If
+  Redis is down, `/ask` runs uncached and unlimited (logged): revisit before going public.
+- **After re-ingest, re-embed or re-extract, clear the answer cache**, or old answers are served
+  for up to a day: `docker exec undercut-redis-1 redis-cli --scan --pattern 'ask:*' | xargs -r
+  docker exec -i undercut-redis-1 redis-cli del` (or bump `v1` in `_cache_key`).
+- Redis is only touched through the typed helpers in `db.py` (`cache_get`, `cache_set`, `count_hit`).
+- Layout: `server/main.py` creates the app and includes one router per resource from `server/routes/`
+  (`health.py`, `search.py`, `ask.py`); request/response models in `server/schemas.py`; Redis-backed
+  `server/answer_cache.py` and `server/rate_limit.py`. Routes only translate HTTP to `undercut.search` /
+  `undercut.answer` calls; logic stays out of them. A new endpoint = a new router module (or a
+  route in the matching one), its models in `schemas.py`, a test, and `docs/api.md`.
+- API tests (`tests/test_api.py`) replace Redis (`db.cache_get/cache_set/count_hit`), the database
+  (`db.get_session` override) and the model (`answer.ask`) with fakes. Modules call these through
+  their module (`db.x`, `answer.ask`) so tests can patch them in one place.
 
 ## Answers (`answer.py`)
 - `uv run undercut ask "question"`: first a small call maps the question to `Scope` (offence

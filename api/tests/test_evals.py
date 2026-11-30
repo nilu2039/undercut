@@ -44,3 +44,17 @@ def test_compare_extraction_ignores_penalty_value() -> None:
     }
     got = {**label, "penalty_value": "anything", "penalty_points": None}
     assert compare(label, got) == ["penalty_points"]
+
+
+def test_practice_start_title_rule() -> None:
+    from undercut.decisions.extract import Extraction, apply_title_rules
+
+    got = Extraction(
+        offence_type="race_director_instructions",
+        penalty_type="reprimand",
+        penalty_value="driving reprimand",
+        penalty_points=None,
+        outcome="penalty",
+    )
+    title = "Infringement - Car 27 - Failure to follow Race Directors Instruction - Practice Start"
+    assert apply_title_rules(title, got).offence_type == "start_procedure"

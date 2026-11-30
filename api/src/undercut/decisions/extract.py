@@ -91,7 +91,9 @@ Offence rules:
 - unsafe_release: any pit or garage release breach (B1.6.2), incl. "released in an unsafe condition",
   and a car released from its pit stop with equipment still attached even when titled "Unsafe act".
 - start_procedure: starting/grid procedure and practice starts, even when cited as Race Director instructions.
-- race_director_instructions: any other failure to follow the Race Director's instructions or event notes.
+  A title like "Failure to follow Race Director's Instruction - Practice Start" is start_procedure.
+- race_director_instructions: any other failure to follow the Race Director's instructions or event notes;
+  never a practice start.
 - pit_lane_other: pit entry white line, reversing in the pit lane, pit exit incidents, even when cited as
   Race Director instructions.
 - power_unit: changes of power unit (PU) elements. parc_ferme: changes made under parc fermé. If both
@@ -119,7 +121,7 @@ def _llm() -> ChatOpenAI:
     return ChatOpenAI(model=MODEL, api_key=SecretStr(key))
 
 
-def extract(document: str) -> Extraction:
+def _classify(document: str) -> Extraction:
     llm: Any = _llm()  # langchain's with_structured_output is partially typed: read via Any, check below
     result: object = llm.with_structured_output(Extraction).invoke(
         [("system", INSTRUCTIONS), ("user", document[:MAX_CHARS])]
@@ -134,6 +136,17 @@ def document_text(title: str, decision: str | None, full_text: str) -> str:
     return f"Title: {title}\nDecision: {decision or '-'}\n\n{full_text}"
 
 
+def apply_title_rules(title: str, result: Extraction) -> Extraction:
+    """Fixed rules the model kept getting wrong despite the prompt (the title is unambiguous)."""
+    if "practice start" in title.lower():  # the decision text cites "Race Director's instructions"
+        result.offence_type = "start_procedure"
+    return result
+
+
+def extract(title: str, decision: str | None, full_text: str) -> Extraction:
+    return apply_title_rules(title, _classify(document_text(title, decision, full_text)))
+
+
 def extract_missing(limit: int | None = None) -> int:
     """Extract every decision whose `outcome` is NULL; commits each row. Returns how many were done."""
     with get_engine().connect() as conn:
@@ -146,7 +159,7 @@ def extract_missing(limit: int | None = None) -> int:
         " penalty_value = :penalty_value, penalty_points = :penalty_points, outcome = :outcome WHERE id = :id"
     )
     for i, row in enumerate(rows, 1):
-        result = extract(document_text(row.title, row.decision_text, row.full_text))
+        result = extract(row.title, row.decision_text, row.full_text)
         with get_engine().begin() as conn:
             conn.execute(update, {"id": row.id, **result.model_dump()})
         if i % 25 == 0 or i == len(rows):

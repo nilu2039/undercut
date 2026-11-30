@@ -78,7 +78,7 @@ def run_extraction(path: Path = EXTRACTION_LABELS) -> list[tuple[dict[str, Any],
     from sqlalchemy import text
 
     from undercut.db import get_engine
-    from undercut.decisions.extract import document_text, extract
+    from undercut.decisions.extract import extract
 
     labels = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     sql = text(
@@ -89,9 +89,7 @@ def run_extraction(path: Path = EXTRACTION_LABELS) -> list[tuple[dict[str, Any],
     with get_engine().connect() as conn:
         for label in labels:
             row = conn.execute(sql, {"doc": label["doc"]}).one()
-            pairs.append(
-                (label, extract(document_text(row.title, row.decision_text, row.full_text)).model_dump())
-            )
+            pairs.append((label, extract(row.title, row.decision_text, row.full_text).model_dump()))
     return pairs
 
 

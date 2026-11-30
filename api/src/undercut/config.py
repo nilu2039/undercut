@@ -13,7 +13,11 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://undercut:undercut@localhost:5432/undercut"
     redis_url: str = "redis://localhost:6379/0"
 
-    openai_api_key: str | None = None  # embeddings (embeddings.py)
+    openai_api_key: str | None = None  # embeddings, extraction, answers
+
+    # API (undercut.server): /ask answers are cached and rate-limited per client IP in Redis.
+    ask_cache_ttl_seconds: int = 24 * 3600
+    ask_limit_per_hour: int = 30
 
     data_dir: Path = API_ROOT / "data"
 

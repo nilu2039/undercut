@@ -33,3 +33,30 @@ def get_session() -> Iterator[Session]:
     """FastAPI dependency: one session per request."""
     with _session_factory()() as session:
         yield session
+
+
+# --- Redis: answer cache and rate-limit counters (typed wrappers; redis-py is read via Any) ----
+
+
+@lru_cache
+def _redis() -> Any:
+    lib: Any = redis
+    return lib.Redis.from_url(get_settings().redis_url, decode_responses=True)
+
+
+def cache_get(key: str) -> str | None:
+    value: Any = _redis().get(key)
+    return None if value is None else str(value)
+
+
+def cache_set(key: str, value: str, ttl_seconds: int) -> None:
+    _redis().set(key, value, ex=ttl_seconds)
+
+
+def count_hit(key: str, window_seconds: int) -> int:
+    """Increment a fixed-window counter; the key expires with the window. Returns the new count."""
+    pipe: Any = _redis().pipeline()
+    pipe.incr(key)
+    pipe.expire(key, window_seconds, nx=True)
+    count: Any = pipe.execute()[0]
+    return int(count)

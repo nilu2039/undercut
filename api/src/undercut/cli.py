@@ -145,7 +145,7 @@ def serve(reload: bool = False, port: int = 8000) -> None:
     """Run the FastAPI app."""
     import uvicorn
 
-    uvicorn.run("undercut.app:app", port=port, reload=reload)
+    uvicorn.run("undercut.server.main:app", port=port, reload=reload)
 
 
 if __name__ == "__main__":
