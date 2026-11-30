@@ -153,8 +153,30 @@ def test_not_from_the_stewards():
         ("Breach of Appendix L, Chapter IV, Article 2 d) of the FIA ISC.", ["ISC App L Ch IV 2d"]),
         ("App. L, Ch. IV, 2(d)", ["ISC App L Ch IV 2d"]),  # Penalty Guidelines form
         ("in accordance with Article 12.4.1.e of the FIA International Sporting Code.", ["ISC 12.4.1e"]),
+        ("Breach of Article 12.2.1.i of the International Sporting Code", ["ISC 12.2.1i"]),
+        ("breach of Appendix H, Article 2.5.5 b) of the International Sporting Code.", ["ISC App H 2.5.5b"]),
+        ("App. H, 2.5.5(e)", ["ISC App H 2.5.5e"]),  # Penalty Guidelines form
+        ("breach of Appendix L, Chapter IV Art 2(d) of the FIA ISC.", ["ISC App L Ch IV 2d"]),
+        ("in accordance with Article 15 of the FIA International Sporting Code", []),  # appeal boilerplate
         ("Car 44 in T17 per the F1 Regulations", []),
     ],
 )
 def test_citations(text: str, expected: list[str]):
     assert citations(text) == expected
+
+
+@pytest.mark.parametrize(
+    "title, expected",
+    [
+        ("Infringement - Car 6 - Driving unnecessarily slowly", True),
+        ("Infringment - Car 14 - Pit Lane Speeding", True),  # FIA typo, Mexico City 2026
+        ("(Infringement - Car 41 - Changes to PU Element (Corrected)", True),  # stray bracket
+        ("Decision - Car 87 - Permission to start", True),
+        ("Summons - Car 41 - Alleged unsafe release", False),
+        ("Final Race Classification", False),
+    ],
+)
+def test_decision_title(title: str, expected: bool):
+    from undercut.decisions.header import DECISION_TITLE
+
+    assert bool(DECISION_TITLE.match(title)) is expected

@@ -23,7 +23,8 @@ BODY_LABELS = ("No / Driver", "Competitor", "Time", "Session", "Fact", "Infringe
 LABEL_ALIASES = {"Reasons": "Reason"}
 # Appeal boilerplate and the stewards' names close the last section, whichever it is.
 SECTION_END = re.compile(r"^(Note|Competitors are reminded|Decisions of the Stewards are taken)\b")
-DECISION_TITLE = re.compile(r"^(Infringement|Decision|Offence)\b", re.I)
+# FIA titles have typos and stray brackets: "Infringment - Car 14 - ...", "(Infringement - ...".
+DECISION_TITLE = re.compile(r"^\W*(Infr\w*|Decision|Offence)\b", re.I)
 
 
 def normalise(text: str) -> list[str]:
@@ -153,21 +154,27 @@ CITATION = re.compile(r"\b([A-F])\s?(\d+(?:\.\d+)+)(?:\s?\(?([a-z])\)?(?![a-z]))
 # International Sporting Code, Appendix L (driving conduct): decisions write
 # "Appendix L, Chapter IV, Article 2 d)", the Penalty Guidelines "App. L, Ch. IV, 2(d)".
 ISC_CITATION = re.compile(
-    r"App(?:endix|\.)\s*L,?\s*(?:Chapter|Ch\.)\s*([IVX]+),?\s*(?:Articles?\s*)?(\d+)\s?\(?([a-z])?\)?"
+    r"App(?:endix|\.)\s*L,?\s*(?:Chapter|Ch\.)\s*([IVX]+),?\s*(?:(?:Articles?|Art\.?)\s*)?(\d+)\s?\(?([a-z])?\)?"
 )
 
 
-# Main-Code articles: "Article 12.4.1.e of the FIA International Sporting Code".
-ISC_CODE_CITATION = re.compile(r"Article\s+(\d+(?:\.\d+)+)\.?([a-z])?\s+of the FIA International Sporting Code")
+# Appendix H (flag signals): "Appendix H, Article 2.5.5 b)" / Penalty Guidelines "App. H, 2.5.5(e)".
+ISC_APP_H_CITATION = re.compile(r"App(?:endix|\.)\s*H,?\s*(?:Article\s*)?(\d+(?:\.\d+)+)\s?\(?([a-z])?\)?")
+# Main-Code articles: "Article 12.4.1.e of the FIA International Sporting Code" ("FIA" optional).
+ISC_CODE_CITATION = re.compile(
+    r"Article\s+(\d+(?:\.\d+)+)\.?([a-z])?\s+of the (?:FIA )?International Sporting Code"
+)
 
 
 def citations(text: str) -> list[str]:
     """Articles cited in the text, in order, unique.
 
-    F1 regulations are normalised to the chunk IDs ("B5.13.2"); ISC Appendix L references
-    to "ISC App L Ch IV 2d", the same form for decisions and the Penalty Guidelines.
+    F1 regulations are normalised to the chunk IDs ("B5.13.2"); ISC references to
+    "ISC App L Ch IV 2d", "ISC App H 2.5.5b" and "ISC 12.2.1i", the same forms for decisions
+    and the Penalty Guidelines.
     """
     found = [f"{sec}{num}{letter or ''}" for sec, num, letter in CITATION.findall(text)]
     found += [f"ISC App L Ch {ch} {art}{letter}" for ch, art, letter in ISC_CITATION.findall(text)]
+    found += [f"ISC App H {num}{letter}" for num, letter in ISC_APP_H_CITATION.findall(text)]
     found += [f"ISC {num}{letter}" for num, letter in ISC_CODE_CITATION.findall(text)]
     return list(dict.fromkeys(found))
