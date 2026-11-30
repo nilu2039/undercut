@@ -105,10 +105,11 @@ class Decision(Base):
     time: Mapped[dt.time | None] = mapped_column(Time)
     addressed_to: Mapped[list[str] | None] = mapped_column(ARRAY(Text))  # header "To:"
     title: Mapped[str] = mapped_column(Text)
-    # Filled by LLM extraction in a later session:
+    # From the "No / Driver" and "Competitor" lines (single-driver decisions only):
     driver: Mapped[str | None] = mapped_column(Text)
     car_number: Mapped[int | None] = mapped_column(Integer)
     team: Mapped[str | None] = mapped_column(Text)
+    # Filled by LLM extraction in a later session:
     offence_type: Mapped[str | None] = mapped_column(Text)
     articles_cited: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     penalty_type: Mapped[str | None] = mapped_column(Text)
@@ -125,7 +126,8 @@ class Decision(Base):
     tsv = mapped_column(
         TSVECTOR,
         Computed(
-            "setweight(to_tsvector('english', coalesce(title, '')), 'A')"
+            "setweight(to_tsvector('english', coalesce(title, '') || ' ' || event"
+            " || ' ' || coalesce(driver, '') || ' ' || coalesce(team, '')), 'A')"
             " || setweight(to_tsvector('english', coalesce(decision_text, '')), 'A')"
             " || setweight(to_tsvector('english', coalesce(reason_text, full_text)), 'B')",
             persisted=True,

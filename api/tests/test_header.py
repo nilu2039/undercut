@@ -113,6 +113,18 @@ def test_body_sections_stop_at_boilerplate():
     )
 
 
+def test_driver_car_and_team():
+    b = parse_body(DECISION_DOC64)
+    assert (b.car_number, b.driver, b.team) == (6, "Isack Hadjar", "Oracle Red Bull Racing")
+
+
+def test_multi_driver_table_has_no_driver_or_team():
+    # deleted-lap-times layout: the labels head table columns, not one driver's values
+    text = "No / Driver\nCompetitor\nTime of Day\nLap Time\n1 14 27 Nico Hulkenberg\nAudi Revolut F1 Team\nDecision\nDeleted."
+    b = parse_body(text)
+    assert (b.car_number, b.driver, b.team) == (None, None, None)
+
+
 def test_decision_without_reason_stops_at_boilerplate():
     text = "Decision\nDeletion of the lap times shown.\nNote\nCompetitors are reminded that ...\nGerd Ennser"
     assert parse_body(text).decision == "Deletion of the lap times shown."

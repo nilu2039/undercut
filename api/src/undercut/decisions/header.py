@@ -25,6 +25,8 @@ LABEL_ALIASES = {"Reasons": "Reason"}
 SECTION_END = re.compile(r"^(Note|Competitors are reminded|Decisions of the Stewards are taken)\b")
 # FIA titles have typos and stray brackets: "Infringment - Car 14 - ...", "(Infringement - ...".
 DECISION_TITLE = re.compile(r"^\W*(Infr\w*|Decision|Offence)\b", re.I)
+# "No / Driver" value: "6 - Isack Hadjar" (FIA sometimes writes "06").
+DRIVER = re.compile(r"^(\d+)\s*[-–]\s*(.+)$")
 
 
 def normalise(text: str) -> list[str]:
@@ -44,6 +46,9 @@ class Header:
 
 @dataclass
 class Body:
+    car_number: int | None
+    driver: str | None
+    team: str | None  # "Competitor"
     session: str | None
     fact: str | None
     infringement: str | None
@@ -125,7 +130,13 @@ def parse_body(text: str) -> Body:
     def get(label: str) -> str | None:
         return " ".join(sections[label]) or None if label in sections else None
 
+    driver = DRIVER.match(get("No / Driver") or "")
     return Body(
+        car_number=int(driver[1]) if driver else None,
+        driver=driver[2] if driver else None,
+        # without a driver, "Competitor" heads a multi-driver table (deleted lap times), not one team;
+        # first line only: a body "Time" label after it can be missed when the header also has "Time"
+        team=sections["Competitor"][0] if driver and sections.get("Competitor") else None,
         session=get("Session"),
         fact=get("Fact"),
         infringement=get("Infringement"),
