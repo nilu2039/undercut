@@ -39,7 +39,8 @@ Open, non-commercial project meant for public use. No F1 logos.
 - **Changing the model or dimension: re-embed everything** (`uv run undercut embed --all`, plus a
   migration for a new dimension). Nothing checks that stored vectors match the query model; a
   mismatch gives silently wrong results, not an error.
-- Eval at k=10, 23 questions (doc recall / MRR): keyword 0.60/0.65; hybrid (default) ~0.67/0.72–0.76.
+- Search eval at k=10, 40 questions (doc recall / article recall / MRR): hybrid 0.64 / 0.90 / 0.61.
+  (On the first 23: keyword 0.60/0.65 doc recall/MRR, hybrid ~0.67/0.72–0.76.)
   OpenAI vectors differ very slightly between calls, so a re-embed alone moves MRR by ~±0.04:
   don't read small differences as real.
 - `search(question, k, mode)`: `keyword` (FTS, question words OR-ed, exact boost for article
@@ -139,8 +140,13 @@ Open, non-commercial project meant for public use. No F1 logos.
   against `expected_docs` / `expected_articles`, and an LLM grader (same model) marks each
   `answer_points` item covered or not. Missed points are printed for review.
   Search-only baseline: cited-doc recall 0.66, cited-article recall 0.68, answer points 0.57.
-  With the scope + matching table: 0.92 / 0.64 / 0.85. Remaining misses are mostly rule text not
-  retrieved (B1.8.8 details, PG.86) and answers citing decisions but not the article asked for.
+  With the scope + matching table: 0.92 / 0.64 / 0.85 on 23 questions; 0.92 / 0.52 / 0.80 on 40.
+  Remaining misses: rule details not retrieved or not restated, answers citing decisions but not
+  the article asked for, "guidelines, not regulations" rarely said. Out-of-scope questions (2025,
+  events not scraped) are refused correctly.
+- The grader was spot-checked on 11 answers (Nov 2026): ~3 of ~33 point verdicts wrong, in both
+  directions (one false miss, two lenient passes), so scores are roughly unbiased, ±~0.05. It does
+  not check for wrong or invented statements in an answer, only coverage of the expected points.
 - Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
   lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
   *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence
