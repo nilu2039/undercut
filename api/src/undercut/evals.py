@@ -102,6 +102,7 @@ class AnswerScore:
     article_recall: float | None  # expected_articles the answer cites
     points: float | None  # answer_points the grader finds covered
     missed: list[str]  # answer_points not covered
+    unsupported: list[str]  # statements the documents don't support
 
 
 def citation_recall(
@@ -138,6 +139,49 @@ def grade_points(answer: str, points: list[str]) -> list[bool]:
     return out.covered
 
 
+CHECKER = """You check an answer about FIA Formula 1 stewards' decisions against the documents it was
+written from. Split the answer into its factual claims (who, which event and session, offence, penalty,
+amount, count, article, outcome, what a rule says) and give each a verdict:
+- supported: the documents state it, or it follows directly from them;
+- judgment: a summary, trend, opinion or explanation drawn from the documents ("broadly consistent",
+  "race cases were harsher", why penalties differ), or a statement that the documents don't cover
+  something or what the answerer can't say;
+- unsupported: a fact the documents don't state (a driver, decision, penalty or detail not in them);
+- contradicted: the documents say otherwise (a wrong number, session or article).
+Counts and "only"/"all"/"every" statements are facts, not judgments: check them against every document,
+including the MATCHING DECISIONS table. Skip [ref] citation markers and opening words like "Yes.".
+Text that is clearly not part of an answer (notes to itself) is unsupported."""
+
+
+def unsupported_claims(answer: str, context: str) -> list[str]:
+    """Claims in the answer the documents don't support or contradict, each with the reason."""
+    from typing import Literal
+
+    from pydantic import BaseModel
+
+    from undercut.answer import llm
+
+    class Claim(BaseModel):
+        claim: str
+        verdict: Literal["supported", "judgment", "unsupported", "contradicted"]
+        reason: str
+
+    class Check(BaseModel):
+        claims: list[Claim]
+
+    model: Any = llm()  # langchain's with_structured_output is partially typed: read via Any, check below
+    out: object = model.with_structured_output(Check).invoke(
+        [("system", CHECKER), ("user", f"Documents:\n\n{context}\n\nAnswer:\n{answer}")]
+    )
+    if not isinstance(out, Check):
+        raise ValueError(f"checker returned {out!r}")
+    return [
+        f"{c.verdict}: {c.claim} ({c.reason})"
+        for c in out.claims
+        if c.verdict in ("unsupported", "contradicted")
+    ]
+
+
 def run_answers(path: Path = GOLDEN_SET) -> list[AnswerScore]:
     from undercut.answer import ask
 
@@ -155,6 +199,7 @@ def run_answers(path: Path = GOLDEN_SET) -> list[AnswerScore]:
                 article_recall=art,
                 points=sum(covered) / len(covered) if covered else None,
                 missed=[p for p, ok in zip(points, covered, strict=True) if not ok],
+                unsupported=unsupported_claims(result.answer, result.context),
             )
         )
     return scores

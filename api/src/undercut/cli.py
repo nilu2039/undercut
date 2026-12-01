@@ -83,22 +83,29 @@ def ask(question: str, k: int = typer.Option(12, help="Documents given to the mo
 
 @app.command("eval-answers")
 def eval_answers() -> None:
-    """Answer every golden question; score cited docs/articles and graded answer points."""
+    """Answer every golden question; score cited docs/articles, answer points and unsupported claims."""
     from undercut.evals import mean, run_answers
 
     def fmt(v: float | None) -> str:
         return "   -" if v is None else f"{v:4.2f}"
 
     scores = run_answers()
-    typer.echo(f"{'id':<10} {'type':<17}   docs   arts points")
+    typer.echo(f"{'id':<10} {'type':<17}   docs   arts points unsup")
     for s in scores:
         typer.echo(
             f"{s.id:<10} {s.type:<17} {fmt(s.doc_recall):>6} {fmt(s.article_recall):>6} {fmt(s.points):>6}"
+            f" {len(s.unsupported):>5}"
         )
         for p in s.missed:
             typer.echo(f"{'':<29}missed: {p}")
+        for c in s.unsupported:
+            typer.echo(f"{'':<29}{c}")
     doc, art, pts = (mean([getattr(s, f) for s in scores]) for f in ("doc_recall", "article_recall", "points"))
     typer.echo(f"\nmean cited-doc recall {fmt(doc)}  cited-article recall {fmt(art)}  answer points {fmt(pts)}")
+    flagged = sum(1 for s in scores if s.unsupported)
+    typer.echo(
+        f"unsupported claims {sum(len(s.unsupported) for s in scores)} in {flagged}/{len(scores)} answers"
+    )
 
 
 @app.command("eval-extraction")

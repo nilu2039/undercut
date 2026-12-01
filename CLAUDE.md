@@ -185,7 +185,13 @@ Open, non-commercial project meant for public use. No F1 logos.
   articles retrieved decisions cite, table rows) are dropped and logged.
 - `uv run undercut eval-answers`: per golden question, cited-doc recall and cited-article recall
   against `expected_docs` / `expected_articles`, and an LLM grader (same model) marks each
-  `answer_points` item covered or not. Missed points are printed for review.
+  `answer_points` item covered or not. Missed points are printed for review. A second call
+  (`unsupported_claims`) splits each answer into claims and checks them against the context the model
+  was given (`Result.context`): verdicts supported / judgment / unsupported / contradicted; the last two
+  are printed and counted ("unsupported claims N in M/40 answers"). Without the "judgment" verdict the
+  checker flagged summaries and refusals (92 flags); with it, 8 in 5/40 (Dec 1), mostly real (wrong
+  counts, "only" when the table has more, a TTCS rule applied to the race). It still sometimes flags a
+  correct out-of-scope refusal.
   Search-only baseline: cited-doc recall 0.66, cited-article recall 0.68, answer points 0.57.
   With the scope + matching table: 0.92 / 0.64 / 0.85 on 23 questions; 0.92 / 0.52 / 0.80 on 40
   (re-run Nov 30: 0.93 / 0.65 / 0.78). Article fix (Nov 30: table rows list each decision's articles,
@@ -195,8 +201,8 @@ Open, non-commercial project meant for public use. No F1 logos.
   sometimes fails correct refusals. Out-of-scope questions (2025,
   events not scraped) are refused correctly.
 - The grader was spot-checked on 11 answers (Nov 2026): ~3 of ~33 point verdicts wrong, in both
-  directions (one false miss, two lenient passes), so scores are roughly unbiased, ±~0.05. It does
-  not check for wrong or invented statements in an answer, only coverage of the expected points.
+  directions (one false miss, two lenient passes), so scores are roughly unbiased, ±~0.05. It only
+  checks coverage of the expected points; wrong or invented statements are the claims check's job.
 - Guidelines (`regulations/guidelines.py`): Driving Standards (section `DSG`) split on
   lettered headings A–L at x ≈ 54pt. Penalty Guidelines (section `PG`) from pdfplumber
   *words* (ruling lines are unreliable): fixed column x-ranges, new offence when the Offence

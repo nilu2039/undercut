@@ -87,6 +87,7 @@ class Result:
     cited_articles: list[str]
     hits: list[Hit]
     scope: Scope
+    context: str = ""  # the documents the model was given (the eval checks claims against it)
 
     @property
     def cited_docs(self) -> list[str]:
@@ -231,4 +232,5 @@ def ask(question: str, k: int = K) -> Result:
         keep_known(articles_cited, known),
         hits,
         s,
+        docs,
     )
