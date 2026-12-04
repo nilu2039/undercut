@@ -183,15 +183,31 @@ Open, non-commercial project meant for public use. No F1 logos.
 - Article citations are normalised with `citations()` ("B5.13.2(b)" → "B5.13.2b"); a lettered
   item counts when its article is in the context. Citations not in the context (retrieved refs,
   articles retrieved decisions cite, table rows) are dropped and logged.
-- `uv run undercut eval-answers`: per golden question, cited-doc recall and cited-article recall
-  against `expected_docs` / `expected_articles`, and an LLM grader (same model) marks each
-  `answer_points` item covered or not. Missed points are printed for review. A second call
+- Models: `ANSWER_MODEL` (default `gpt-5.4-mini`) and `ANSWER_REASONING_EFFORT` (default unset = the
+  model's default) in `.env` or the environment choose the model for the final answer call only
+  (`answer_llm()`); the scope step stays on `answer.MODEL`. `GRADER_MODEL` (default `gpt-5.4-mini`) is
+  the eval grader and claims checker. Clear the answer cache after changing `ANSWER_*`.
+- **Evals cost money: say the cost before running one.** A full `eval-answers` run (40 questions, with
+  `--claims`) is ~120-160 calls, ~$1-1.50 on mini; a bigger answer model costs several times more. While
+  iterating use a subset: `--only <id or type>` (repeatable, e.g. `--only precedent --only consistency`,
+  9 questions). The run prints tokens and an upper-bound $ per model (`evals.PRICES`; add a model's price
+  there or it shows "price unknown").
+- `uv run undercut eval-answers [--only ...] [--claims]`: per golden question, cited-doc recall and
+  cited-article recall against `expected_docs` / `expected_articles`, and an LLM grader marks each
+  `answer_points` item covered or not. Missed points are printed for review. With `--claims` a second call
   (`unsupported_claims`) splits each answer into claims and checks them against the context the model
   was given (`Result.context`): verdicts supported / judgment / unsupported / contradicted; the last two
   are printed and counted ("unsupported claims N in M/40 answers"). Without the "judgment" verdict the
   checker flagged summaries and refusals (92 flags); with it, 8 in 5/40 (Dec 1), mostly real (wrong
   counts, "only" when the table has more, a TTCS rule applied to the race). It still sometimes flags a
-  correct out-of-scope refusal.
+  correct out-of-scope refusal. Flags move between runs (8 in 5, then 11 in 9 twice): compare totals over
+  two runs, not single flags. The most common real error is a wrong count or "only"/"all" over the
+  MATCHING DECISIONS table. Tried Dec 1, no change over two runs each, both removed: a prompt rule to
+  check every row before counting (11/9, 11/9), and a computed COUNTS block (by outcome and penalty
+  type, with refs) under the table (10/9, 11/9). The errors are mostly the model choosing a subset
+  ("only X fits dawdling", "race cases were all 5 s") or adding numbers itself, not counting rows.
+  `GLOSSARY` (LTCS/TTCS, which the chunks use but never define) goes to both the answer prompt and the
+  checker.
   Search-only baseline: cited-doc recall 0.66, cited-article recall 0.68, answer points 0.57.
   With the scope + matching table: 0.92 / 0.64 / 0.85 on 23 questions; 0.92 / 0.52 / 0.80 on 40
   (re-run Nov 30: 0.93 / 0.65 / 0.78). Article fix (Nov 30: table rows list each decision's articles,

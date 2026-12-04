@@ -1,6 +1,6 @@
 """Eval scoring (no database: hits are built by hand)."""
 
-from undercut.evals import compare, mean, score
+from undercut.evals import compare, cost, mean, score
 from undercut.search import Hit
 
 LV64 = "2026/Las Vegas Grand Prix/64"
@@ -58,3 +58,9 @@ def test_practice_start_title_rule() -> None:
     )
     title = "Infringement - Car 27 - Failure to follow Race Directors Instruction - Practice Start"
     assert apply_title_rules(title, got).offence_type == "start_procedure"
+
+
+def test_cost_matches_longest_model_prefix() -> None:
+    assert cost("gpt-5.4-mini-2026-03-17", 1_000_000, 0) == 0.75  # not gpt-5.4's price
+    assert cost("gpt-5.4-2026-03-05", 0, 1_000_000) == 15.0
+    assert cost("some-other-model", 10, 10) is None

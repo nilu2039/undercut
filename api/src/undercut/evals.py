@@ -6,6 +6,7 @@ either. Answer quality (`answer_points`) is not scored here.
 """
 
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,7 +103,8 @@ class AnswerScore:
     article_recall: float | None  # expected_articles the answer cites
     points: float | None  # answer_points the grader finds covered
     missed: list[str]  # answer_points not covered
-    unsupported: list[str]  # statements the documents don't support
+    unsupported: list[str] | None  # statements the documents don't support; None = not checked
+    seconds: float  # time to answer (scope + search + answer)
 
 
 def citation_recall(
@@ -116,6 +118,26 @@ def citation_recall(
     )
 
 
+# $ per 1M tokens (input, output). shortcut: ignores the cached-input discount, so costs are an upper bound
+PRICES = {"gpt-5.4-mini": (0.75, 4.50), "gpt-5.4": (2.50, 15.0), "gpt-5.5": (5.0, 30.0)}
+
+
+def cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
+    """Dollar cost of the tokens; model names carry a date suffix, so match the longest known prefix."""
+    known = [m for m in PRICES if model.startswith(m)]
+    if not known:
+        return None
+    price_in, price_out = PRICES[max(known, key=len)]
+    return (input_tokens * price_in + output_tokens * price_out) / 1e6
+
+
+def grader_llm() -> Any:
+    from undercut.answer import llm
+    from undercut.config import get_settings
+
+    return llm(get_settings().grader_model)
+
+
 GRADER = """You grade an answer about FIA Formula 1 stewards' decisions against expected points.
 For each numbered point, say whether the answer states it (same facts; wording may differ; a point
 is not covered if the answer contradicts it or only hints at it). Return one boolean per point, in order."""
@@ -124,13 +146,13 @@ is not covered if the answer contradicts it or only hints at it). Return one boo
 def grade_points(answer: str, points: list[str]) -> list[bool]:
     from pydantic import BaseModel
 
-    from undercut.answer import llm  # same model and key as the answers
-
     class Grade(BaseModel):
         covered: list[bool]
 
     numbered = "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1))
-    model: Any = llm()  # langchain's with_structured_output is partially typed: read via Any, check below
+    model: Any = (
+        grader_llm()
+    )  # langchain's with_structured_output is partially typed: read via Any, check below
     out: object = model.with_structured_output(Grade).invoke(
         [("system", GRADER), ("user", f"Expected points:\n{numbered}\n\nAnswer:\n{answer}")]
     )
@@ -150,7 +172,8 @@ amount, count, article, outcome, what a rule says) and give each a verdict:
 - contradicted: the documents say otherwise (a wrong number, session or article).
 Counts and "only"/"all"/"every" statements are facts, not judgments: check them against every document,
 including the MATCHING DECISIONS table. Skip [ref] citation markers and opening words like "Yes.".
-Text that is clearly not part of an answer (notes to itself) is unsupported."""
+Text that is clearly not part of an answer (notes to itself) is unsupported.
+"""
 
 
 def unsupported_claims(answer: str, context: str) -> list[str]:
@@ -159,7 +182,7 @@ def unsupported_claims(answer: str, context: str) -> list[str]:
 
     from pydantic import BaseModel
 
-    from undercut.answer import llm
+    from undercut.answer import GLOSSARY
 
     class Claim(BaseModel):
         claim: str
@@ -169,9 +192,11 @@ def unsupported_claims(answer: str, context: str) -> list[str]:
     class Check(BaseModel):
         claims: list[Claim]
 
-    model: Any = llm()  # langchain's with_structured_output is partially typed: read via Any, check below
+    model: Any = (
+        grader_llm()
+    )  # langchain's with_structured_output is partially typed: read via Any, check below
     out: object = model.with_structured_output(Check).invoke(
-        [("system", CHECKER), ("user", f"Documents:\n\n{context}\n\nAnswer:\n{answer}")]
+        [("system", CHECKER + GLOSSARY), ("user", f"Documents:\n\n{context}\n\nAnswer:\n{answer}")]
     )
     if not isinstance(out, Check):
         raise ValueError(f"checker returned {out!r}")
@@ -182,12 +207,21 @@ def unsupported_claims(answer: str, context: str) -> list[str]:
     ]
 
 
-def run_answers(path: Path = GOLDEN_SET) -> list[AnswerScore]:
+def run_answers(
+    only: set[str] | None = None, claims: bool = False, path: Path = GOLDEN_SET
+) -> list[AnswerScore]:
+    """Answer the golden questions (only those whose id or type is in `only`, if given) and score them.
+    The claims check doubles the grading calls, so it runs only when asked."""
     from undercut.answer import ask
 
+    items = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    if only:
+        items = [i for i in items if i["id"] in only or i.get("type") in only]
     scores: list[AnswerScore] = []
-    for item in (json.loads(line) for line in path.read_text().splitlines() if line.strip()):
+    for item in items:
+        start = time.perf_counter()
         result = ask(item["question"])
+        seconds = time.perf_counter() - start
         points: list[str] = list(item.get("answer_points") or [])
         covered = grade_points(result.answer, points) if points else []
         doc, art = citation_recall(item, result.cited_docs, result.cited_articles)
@@ -199,7 +233,8 @@ def run_answers(path: Path = GOLDEN_SET) -> list[AnswerScore]:
                 article_recall=art,
                 points=sum(covered) / len(covered) if covered else None,
                 missed=[p for p, ok in zip(points, covered, strict=True) if not ok],
-                unsupported=unsupported_claims(result.answer, result.context),
+                unsupported=unsupported_claims(result.answer, result.context) if claims else None,
+                seconds=seconds,
             )
         )
     return scores

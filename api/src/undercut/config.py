@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     openai_api_key: str | None = None  # embeddings, extraction, answers
+    # the model that writes answers; the scope step and the eval graders stay on answer.MODEL
+    answer_model: str = "gpt-5.4-mini"
+    answer_reasoning_effort: str | None = None  # e.g. "low" / "medium"; None = the model's default
+    grader_model: str = "gpt-5.4-mini"  # eval-answers' point grader and claims checker
 
     # API (undercut.server): /ask answers are cached and rate-limited per client IP in Redis.
     ask_cache_ttl_seconds: int = 24 * 3600

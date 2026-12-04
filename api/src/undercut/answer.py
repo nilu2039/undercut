@@ -58,7 +58,12 @@ offence_types: only when the question asks about a kind of offence across decisi
 events: names exactly as in this list (Brazil = São Paulo Grand Prix, Zandvoort = Dutch Grand Prix,
 Vegas = Las Vegas Grand Prix): {events}"""
 
-INSTRUCTIONS = """You answer questions about 2026 FIA Formula 1 stewards' decisions and regulations.
+# terms the chunks use but don't define (they are the titles of Articles B4 and B5)
+GLOSSARY = """LTCS = Lap Time Classified Sessions (practice, sprint qualifying, qualifying); TTCS = Total Time
+Classified Sessions (sprint, race)."""
+
+INSTRUCTIONS = (
+    """You answer questions about 2026 FIA Formula 1 stewards' decisions and regulations.
 
 Use ONLY the documents below. Cite every fact inline with the document's ref in square brackets, e.g.
 [2026/Las Vegas Grand Prix/64] or [B5.13.2]. Give penalties exactly (seconds, grid places, fine amounts,
@@ -69,7 +74,10 @@ outcome). Whenever you cite a decision, also cite the article(s) it was decided 
 article itself, not only a guideline. If the documents don't answer the question, say so instead of
 guessing. Guidelines (refs starting PG. or DSG.) are guidance, not regulations. A MATCHING DECISIONS
 table, when present, lists every 2026 decision of the asked-about kind: use it for counts and
-consistency. Be concise."""
+consistency. Be concise.
+"""
+    + GLOSSARY
+)
 
 
 @dataclass
@@ -107,8 +115,10 @@ def cited_decisions(refs: list[str]) -> list[CitedDecision]:
     ]
 
 
-def _structured(schema: type[BaseModel], system: str, user: str) -> object:
-    model: Any = llm()  # langchain's with_structured_output is partially typed: read via Any, check after
+def _structured(schema: type[BaseModel], system: str, user: str, chat: ChatOpenAI | None = None) -> object:
+    model: Any = (
+        chat or llm()
+    )  # langchain's with_structured_output is partially typed: read via Any, check after
     return model.with_structured_output(schema).invoke([("system", system), ("user", user)])
 
 
@@ -201,11 +211,16 @@ def inline_refs(text: str) -> list[str]:
 
 
 @lru_cache
-def llm() -> ChatOpenAI:
+def llm(model: str = MODEL, reasoning_effort: str | None = None) -> ChatOpenAI:
     key = get_settings().openai_api_key
     if not key:
         raise RuntimeError("answers need OPENAI_API_KEY in .env")
-    return ChatOpenAI(model=MODEL, api_key=SecretStr(key))
+    return ChatOpenAI(model=model, api_key=SecretStr(key), reasoning_effort=reasoning_effort)
+
+
+def answer_llm() -> ChatOpenAI:
+    settings = get_settings()
+    return llm(settings.answer_model, settings.answer_reasoning_effort)
 
 
 def ask(question: str, k: int = K) -> Result:
@@ -215,7 +230,7 @@ def ask(question: str, k: int = K) -> Result:
     docs = context(hits)
     if rows:
         docs = f"{table(rows)}\n\n---\n\n{docs}"
-    out = _structured(Answer, INSTRUCTIONS, f"Documents:\n\n{docs}\n\nQuestion: {question}")
+    out = _structured(Answer, INSTRUCTIONS, f"Documents:\n\n{docs}\n\nQuestion: {question}", answer_llm())
     if not isinstance(out, Answer):
         raise TypeError(f"unexpected structured output: {type(out).__name__}")
     # known refs: retrieved docs, the articles retrieved decisions cite, and the matching-decision rows
