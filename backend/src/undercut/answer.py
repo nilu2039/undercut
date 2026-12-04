@@ -48,6 +48,10 @@ class Scope(BaseModel):
         "consistency, 'who got...', 'how many', 'has anyone'). Empty for one specific incident or a rule."
     )
     events: list[str] = Field(description="Events from the list the question is limited to; empty = season.")
+    drivers: list[str] = Field(
+        description="Drivers from the list whose decisions the question asks about across several decisions "
+        "('all of X's penalties', 'how often was X investigated'). Empty for one specific incident.",
+    )
 
 
 SCOPE_PROMPT = """Map a question about 2026 FIA Formula 1 stewards' decisions to filters.
@@ -56,7 +60,9 @@ offence_types: only when the question asks about a kind of offence across decisi
 "dawdling behind the safety car" -> safety_car_vsc; "extra engine parts" -> power_unit;
 "behaviour or attitude" -> misconduct; "cutting a corner to keep a place" -> leaving_track_advantage.
 events: names exactly as in this list (Brazil = São Paulo Grand Prix, Zandvoort = Dutch Grand Prix,
-Vegas = Las Vegas Grand Prix): {events}"""
+Vegas = Las Vegas Grand Prix): {events}
+drivers: names exactly as in this list, only when the question asks about a driver's decisions across
+the season or several events (e.g. "all Hamilton penalties" -> Lewis Hamilton): {drivers}"""
 
 # terms the chunks use but don't define (they are the titles of Articles B4 and B5)
 GLOSSARY = """LTCS = Lap Time Classified Sessions (practice, sprint qualifying, qualifying); TTCS = Total Time
@@ -73,7 +79,7 @@ outcome). Whenever you cite a decision, also cite the article(s) it was decided 
 "Articles cited" (or "articles" in the table), e.g. [B1.8.6]. For a rule question cite the regulation
 article itself, not only a guideline. If the documents don't answer the question, say so instead of
 guessing. Guidelines (refs starting PG. or DSG.) are guidance, not regulations. A MATCHING DECISIONS
-table, when present, lists every 2026 decision of the asked-about kind: use it for counts and
+table, when present, lists every 2026 decision of the asked-about kind or driver: use it for counts and
 consistency. The reader never sees these documents: don't mention the table, the context or "the documents
 provided"; say "in 2026" or "the stewards' decisions" instead. Be concise.
 """
@@ -126,18 +132,32 @@ def _structured(schema: type[BaseModel], system: str, user: str, chat: ChatOpenA
 def scope(question: str) -> Scope:
     with Session(get_engine()) as session:
         events = list(session.scalars(select(Decision.event).distinct().order_by(Decision.event)))
-    out = _structured(Scope, SCOPE_PROMPT.format(events="; ".join(events)), question)
+        drivers = list(
+            session.scalars(
+                select(Decision.driver).where(Decision.driver.is_not(None)).distinct().order_by(Decision.driver)
+            )
+        )
+    prompt = SCOPE_PROMPT.format(events="; ".join(events), drivers="; ".join(d for d in drivers if d))
+    out = _structured(Scope, prompt, question)
     if not isinstance(out, Scope):
         raise TypeError(f"unexpected structured output: {type(out).__name__}")
     out.events = [e for e in out.events if e in events]  # drop names the model made up
+    out.drivers = [d for d in out.drivers if d in drivers]
     return out
 
 
 def matching(s: Scope) -> list[Decision]:
-    """Every decision of the scoped offence types (and events), oldest first."""
-    if not s.offence_types:
+    """Every decision of the scoped offence types and/or drivers (and events), oldest first.
+
+    Driver decisions in multi-driver tables have no `driver` and are missed.
+    """
+    if not s.offence_types and not s.drivers:
         return []
-    query = select(Decision).where(Decision.offence_type.in_(s.offence_types))
+    query = select(Decision)
+    if s.offence_types:
+        query = query.where(Decision.offence_type.in_(s.offence_types))
+    if s.drivers:
+        query = query.where(Decision.driver.in_(s.drivers))
     if s.events:
         query = query.where(Decision.event.in_(s.events))
     query = query.order_by(Decision.date.nulls_last(), Decision.event, Decision.doc_number).limit(

@@ -37,7 +37,12 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
             CitedDecision(LV64, "Infringement - Car 6 - Driving unnecessarily slowly", "https://example/64.pdf")
         ]
         return Result(
-            question, f"Hadjar got 10 s [{LV64}].", cited, ["B5.13.2"], [], Scope(offence_types=[], events=[])
+            question,
+            f"Hadjar got 10 s [{LV64}].",
+            cited,
+            ["B5.13.2"],
+            [],
+            Scope(offence_types=[], events=[], drivers=[]),
         )
 
     def cache_set(key: str, value: str, ttl_seconds: int) -> None:

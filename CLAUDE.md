@@ -81,6 +81,7 @@ Open, non-commercial project meant for public use. No F1 logos.
   from season/event/doc_number or section/article.
 - Golden set: `backend/evals/golden-set.jsonl`, one JSON object per line (id, question, type,
   expected_docs, expected_articles, answer_points, notes). The user verifies questions by hand.
+  41 since Dec 4 (`drv-001`, a driver's whole season); scores quoted below are on the first 40.
 - `uv run undercut eval [--mode keyword|vector|hybrid] [--k 10]`: doc recall@k, article
   recall@k (lenient: any hit citing the article counts) and MRR. Answer quality is not scored
   yet. Re-run after any search, parsing or index change and quote the numbers.
@@ -221,8 +222,10 @@ Open, non-commercial project meant for public use. No F1 logos.
 
 ## Answers (`answer.py`)
 - `uv run undercut ask "question"`: first a small call maps the question to `Scope` (offence
-  types + events, from the extraction categories); for questions across decisions every matching
-  decision comes from SQL as a MATCHING DECISIONS table (max 60 rows). Then hybrid search (top 12) → context blocks (decisions with
+  types from the extraction categories, events, drivers); for questions across decisions every matching
+  decision comes from SQL as a MATCHING DECISIONS table (max 60 rows). Drivers come from the `driver` column,
+  so a driver's decisions inside multi-driver tables (181 of 523 rows have no driver) are missed. Before
+  drivers were added, "all Hamilton penalties" got no table and listed 9 of his 13 from search alone. Then hybrid search (top 12) → context blocks (decisions with
   driver, session, extracted offence/penalty/points/outcome, cited articles, decision and first
   1,500 chars of reasons; regulation/guideline chunks with text) → OpenAI `ANSWER_MODEL` (default `gpt-5.4`)
   structured output: answer with inline `[ref]` citations + `cited_docs` + `cited_articles` (refs cited
