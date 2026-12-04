@@ -1,20 +1,11 @@
+import { AnswerText, articleChip } from "@/components/answer-text";
 import { CitedDecision } from "@/components/cited-decision";
 import { LeadReplay } from "@/components/lead-replay";
 import { ShareBar } from "@/components/share-bar";
 import { Badge } from "@/components/ui/badge";
-import { splitCitations } from "@/lib/cite";
 import type { AskResponse } from "@/lib/schemas";
 
-const chip = "mx-0.5 rounded-md px-1.5 py-0 align-[0.12em] font-mono text-[0.72rem] font-medium";
-const decisionChip = `${chip} bg-link-tint text-[var(--accent)] no-underline hover:bg-primary hover:text-white`;
-const articleChip = `${chip} bg-accent text-muted-foreground`;
 const label = "font-mono text-xs tracking-widest uppercase";
-
-/** "2026/Canadian Grand Prix/98" -> "Canadian GP · 98"; the full ref stays in the tooltip. */
-function short(ref: string): string {
-  const [, event, n] = ref.split("/");
-  return event && n ? `${event.replace(" Grand Prix", " GP")} · ${n}` : ref;
-}
 
 export function AnswerCard({ data }: { data: AskResponse }) {
   const decisions = new Map(data.cited_decisions.map((d) => [d.ref, d]));
@@ -32,20 +23,7 @@ export function AnswerCard({ data }: { data: AskResponse }) {
       </div>
       <div className="p-6">
         <LeadReplay decisions={data.cited_decisions} />
-        <div className="text-[1.0625rem] leading-[1.8] whitespace-pre-wrap text-foreground/90 [&_strong]:text-foreground">
-          {splitCitations(data.answer).map((p, i) => {
-            if ("text" in p) return p.bold ? <strong key={i} className="font-semibold">{p.text}</strong> : p.text;
-            const d = decisions.get(p.ref);
-            if (d?.url) {
-              return (
-                <Badge key={i} asChild className={decisionChip}>
-                  <a href={d.url} target="_blank" rel="noreferrer" title={`${p.ref}${d.title ? ` · ${d.title}` : ""}`}>{short(p.ref)}</a>
-                </Badge>
-              );
-            }
-            return <Badge key={i} className={p.ref.includes("/") ? decisionChip : articleChip} title={p.ref}>{short(p.ref)}</Badge>;
-          })}
-        </div>
+        <AnswerText answer={data.answer} decisions={decisions} />
         {data.cited_decisions.length > 0 && (
           <>
             <h2 className={`${label} mt-8 mb-3 text-muted-foreground`}>Decisions cited</h2>
