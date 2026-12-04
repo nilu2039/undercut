@@ -1,14 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-export type RacePositions = {
-  ref: string;
-  event: string;
-  laps: number;
-  incident_lap: number | null;
-  cars: { car_number: number; driver_code: string; involved: boolean; positions: number[] }[];
-};
+import type { RacePositions } from "@/lib/types";
 
 // first three categorical slots: the only ones that stay distinct for every pair and colour-vision type
 const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];

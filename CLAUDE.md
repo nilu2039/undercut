@@ -10,13 +10,19 @@ Open, non-commercial project meant for public use. No F1 logos.
 
 ## Layout
 - `backend/` — all Python work (uv project, Python 3.12 pinned). Package in `backend/src/undercut/`.
-- `web/` — Next.js 16 front end (TypeScript, App Router, plain CSS, no Tailwind). One client page
-  (`app/page.tsx`) that calls `POST /ask` straight from the browser (not through a Next proxy, so the
-  API's per-IP rate limit sees real client IPs); the API allows its origin via `CORS_ORIGINS`.
+- `web/` — Next.js 16 front end (TypeScript, App Router). Tailwind v4 (via `@tailwindcss/turbopack`) +
+  shadcn/ui (`components/ui/`, `components.json`), themed in `app/globals.css` by mapping shadcn's token
+  names onto the DESIGN.md colours (`@theme inline`); chart and replay styles stay plain CSS there.
+  Data: Axios client in `lib/api.ts` (calls the API straight from the browser, not through a Next proxy,
+  so the API's per-IP rate limit sees real client IPs; the API allows its origin via `CORS_ORIGINS`),
+  React Query hooks in `hooks/` (`use-ask.ts` mutation, `use-by-ref.ts` for `/replay` and
+  `/race-positions`), response types in `lib/types.ts`. Components in `components/`; `app/page.tsx` is
+  a server component around the client `ask-panel.tsx`. **File names are kebab-case** (`answer-card.tsx`,
+  not `AnswerCard.tsx`). Add shadcn components with `npx shadcn@latest add <name>`.
   `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is baked in at build time.
   `lib/cite.ts` splits `[ref]` citations the same way as `answer.inline_refs`. Checks (from `web/`):
-  `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`. Read `web/AGENTS.md` first: this
-  Next.js version differs from older docs (bundled docs in `node_modules/next/dist/docs/`).
+  `npm run lint`, `npx tsc --noEmit`, `npm test` (`lib/*.test.mjs`), `npm run build`. Read `web/AGENTS.md`
+  first: this Next.js version differs from older docs (bundled docs in `node_modules/next/dist/docs/`).
 - `docs/` — `api/` (HTTP API reference, one page per endpoint; keep in sync with `undercut/server/`),
   `parser-choice.md`.
 - `docker-compose.yml` (repo root) — `pgvector/pgvector:pg17` + `redis:7`. `.env` at repo root

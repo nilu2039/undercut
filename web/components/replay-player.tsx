@@ -1,23 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import type { Replay } from "@/lib/types";
 
 type Series = { t: number[] } & Record<string, number[]>;
-export type Replay = {
-  ref: string;
-  at: string;
-  message: string;
-  turn: number | null;
-  lap: number | null;
-  timing: "race_control" | "closest_approach" | "minute";
-  track: number[][];
-  cars: {
-    car_number: number;
-    driver_code: string;
-    pos: { t: number[]; x: number[]; y: number[] };
-    tel: { t: number[]; speed: number[]; throttle: number[]; brake: number[]; gear: number[] };
-  }[];
-};
 
 const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
 const TIMING: Record<Replay["timing"], string> = {
@@ -169,9 +156,9 @@ export function ReplayPlayer({ data }: { data: Replay }) {
         </div>
       </div>
       <div className="controls">
-        <button type="button" onClick={() => { if (t >= t1) setT(t0); setPlaying(!playing); }}>
+        <Button type="button" variant="outline" size="sm" onClick={() => { if (t >= t1) setT(t0); setPlaying(!playing); }}>
           {playing ? "Pause" : t >= t1 ? "Replay" : "Play"}
-        </button>
+        </Button>
         <input type="range" min={t0} max={t1} step={0.05} value={t} aria-label="Time"
           onChange={(e) => { setPlaying(false); setT(Number(e.target.value)); }} />
         <span className="time">{t >= 0 ? "+" : ""}{t.toFixed(1)} s</span>

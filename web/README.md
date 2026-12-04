@@ -1,7 +1,7 @@
 # Undercut web
 
 The ask page: a question box that calls the API's `POST /ask` and shows the answer with its
-citations linked to the FIA documents.
+citations linked to the FIA documents. Next.js, Tailwind + shadcn/ui, React Query and Axios.
 
 ```bash
 npm install
