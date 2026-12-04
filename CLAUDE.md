@@ -36,8 +36,9 @@ Open, non-commercial project meant for public use. No F1 logos.
 - Deploy: `backend/Dockerfile` + `compose.prod.yaml` (api, postgres, redis; no published ports) on the VPS (`ssh hushmark`,
   `~/undercut`, rsynced, not a git clone; `.env` there has `POSTGRES_PASSWORD`, `OPENAI_API_KEY`, `CORS_ORIGINS`).
   HTTPS via the shared Caddy in `~/proxy` (serves every app on the VPS over the external `web` network; the API's
-  alias there is `undercut-api`) at `undercut-api.nilanjan.xyz`. Update: rsync `backend` + `compose.prod.yaml`, then
-  `sudo docker compose -f compose.prod.yaml up -d --build`. Data: `pg_dump -Fc` locally, `pg_restore` there.
+  alias there is `undercut-api`) at `undercut-api.nilanjan.xyz`. Update with `./deploy.sh` (code: rsync, rebuild,
+  health check); `./deploy.sh --data` also replaces the server's database with the local one (one transaction) and
+  clears the answer cache: run it after the post-race scrape / ingest / embed / extract / fetch-replays.
 - `docs/` — `api/` (HTTP API reference, one page per endpoint; keep in sync with `undercut/server/`),
   `parser-choice.md`.
 - `docker-compose.yml` (repo root) — `pgvector/pgvector:pg17` + `redis:7`. `.env` at repo root
