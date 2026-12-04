@@ -71,7 +71,7 @@ team mark.
 - Files (App Router metadata conventions, `app/`): `icon.svg` (browsers), `favicon.ico` (16/32/48 PNGs,
   older browsers), `apple-icon.png` (180 px, full-bleed square, iOS rounds it). The two PNG files are
   rendered from `icon.svg` with sharp; redraw all three and the component together.
-- The link preview shows the lockup at 56 px.
+- The link preview shows the lockup at 52 px, centred.
 
 ## Page
 
@@ -124,8 +124,14 @@ The model writes plain lines; `lib/blocks.ts` turns them into a layout (no backe
 
 ## Link preview
 
-`app/og/route.tsx` draws the X / Open Graph card (1200 × 630): canvas `#08090b`, kerb on top, the logo lockup,
-the question in quotes, a yellow-barred tagline. It uses the default font (no bundled Barlow).
+`app/og/route.tsx` draws the X / Open Graph card (1200 × 630): canvas `#08090b`, kerb on top, then centred: the
+logo lockup, the question in quotes, a short yellow rule and the tagline. It uses the default font (no bundled
+Barlow).
+
+- **Everything sits in a centred 560 px column.** X shows the whole card, but chat apps (iMessage, WhatsApp,
+  Signal) crop it to about a square around the centre: anything outside the middle 630 px is cut off.
+- The question shrinks with its length (56 / 46 / 38 px) and is cut at 120 characters with "…"; the page title
+  under the card still has all of it.
 
 ## When changing the design
 
