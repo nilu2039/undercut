@@ -263,6 +263,9 @@ Open, non-commercial project meant for public use. No F1 logos.
   ("only X fits dawdling", "race cases were all 5 s") or adding numbers itself, not counting rows.
   `GLOSSARY` (LTCS/TTCS, which the chunks use but never define) goes to both the answer prompt and the
   checker.
+  The prompt tells the model the reader never sees the documents (Dec 4: answers had said "Using the
+  MATCHING DECISIONS table…"). Subset after (`--only precedent --only consistency`, gpt-5.4, 1 run):
+  0.99 / 0.94 / 0.96, no answer mentioned the table, context or "documents provided".
   Search-only baseline: cited-doc recall 0.66, cited-article recall 0.68, answer points 0.57.
   With the scope + matching table: 0.92 / 0.64 / 0.85 on 23 questions; 0.92 / 0.52 / 0.80 on 40
   (re-run Nov 30: 0.93 / 0.65 / 0.78). Article fix (Nov 30: table rows list each decision's articles,

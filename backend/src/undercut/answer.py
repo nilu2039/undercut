@@ -74,7 +74,8 @@ outcome). Whenever you cite a decision, also cite the article(s) it was decided 
 article itself, not only a guideline. If the documents don't answer the question, say so instead of
 guessing. Guidelines (refs starting PG. or DSG.) are guidance, not regulations. A MATCHING DECISIONS
 table, when present, lists every 2026 decision of the asked-about kind: use it for counts and
-consistency. Be concise.
+consistency. The reader never sees these documents: don't mention the table, the context or "the documents
+provided"; say "in 2026" or "the stewards' decisions" instead. Be concise.
 """
     + GLOSSARY
 )
