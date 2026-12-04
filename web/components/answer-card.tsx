@@ -1,4 +1,6 @@
 import { CitedDecision } from "@/components/cited-decision";
+import { LeadReplay } from "@/components/lead-replay";
+import { ShareBar } from "@/components/share-bar";
 import { Badge } from "@/components/ui/badge";
 import { splitCitations } from "@/lib/cite";
 import type { AskResponse } from "@/lib/schemas";
@@ -10,6 +12,7 @@ export function AnswerCard({ data }: { data: AskResponse }) {
   const decisions = new Map(data.cited_decisions.map((d) => [d.ref, d]));
   return (
     <section className="mt-8 rounded-xl border border-line-soft bg-card p-6 shadow-xs" aria-live="polite">
+      <LeadReplay decisions={data.cited_decisions} />
       <div className="font-serif text-lg/relaxed whitespace-pre-wrap">
         {splitCitations(data.answer).map((p, i) => {
           if ("text" in p) return p.text;
@@ -37,6 +40,7 @@ export function AnswerCard({ data }: { data: AskResponse }) {
           <p className="text-sm text-muted-foreground">{data.cited_articles.join(", ")}</p>
         </>
       )}
+      <ShareBar question={data.question} />
     </section>
   );
 }

@@ -22,6 +22,9 @@ Open, non-commercial project meant for public use. No F1 logos.
   a server component around the client `ask-panel.tsx`. **File names are kebab-case** (`answer-card.tsx`,
   not `AnswerCard.tsx`). Add shadcn components with `npx shadcn@latest add <name>`.
   `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is baked in at build time.
+  Share links are `/?q=<question>`: the page asks it on load (served from the answer cache when warm) and
+  `app/og/route.tsx` draws its link-preview image; `NEXT_PUBLIC_SITE_URL` (default `http://localhost:3000`)
+  makes those image URLs absolute. The first cited decision with a replay is shown open above the answer.
   `lib/cite.ts` splits `[ref]` citations the same way as `answer.inline_refs`. Checks (from `web/`):
   `npm run lint`, `npx tsc --noEmit`, `npm test` (`lib/*.test.mjs`), `npm run build`. Read `web/AGENTS.md`
   first: this Next.js version differs from older docs (bundled docs in `node_modules/next/dist/docs/`).

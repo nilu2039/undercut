@@ -11,8 +11,12 @@ const EXAMPLES = [
   "What did Hadjar get in Las Vegas, and under which article?",
 ];
 
-export function AskForm({ pending, onAsk }: { pending: boolean; onAsk: (question: string) => void }) {
-  const [question, setQuestion] = useState("");
+export function AskForm({ initialQuestion = "", pending, onAsk }: {
+  initialQuestion?: string;
+  pending: boolean;
+  onAsk: (question: string) => void;
+}) {
+  const [question, setQuestion] = useState(initialQuestion);
   const parsed = questionSchema.safeParse(question);
 
   function onSubmit(e: FormEvent) {
