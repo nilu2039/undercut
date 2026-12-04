@@ -15,7 +15,7 @@ export function AnswerCard({ data }: { data: AskResponse }) {
       <LeadReplay decisions={data.cited_decisions} />
       <div className="font-serif text-lg/relaxed whitespace-pre-wrap">
         {splitCitations(data.answer).map((p, i) => {
-          if ("text" in p) return p.text;
+          if ("text" in p) return p.bold ? <strong key={i} className="font-semibold">{p.text}</strong> : p.text;
           const d = decisions.get(p.ref);
           return d?.url ? (
             <Badge key={i} asChild className={`${chip} no-underline hover:bg-link-tint hover:text-link`}>
