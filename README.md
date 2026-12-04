@@ -7,6 +7,8 @@
 **Ask about any on-track incident. Get the stewards' precedents, the penalties handed out and whether
 they were consistent, each one cited to its FIA document and regulation article.**
 
+**[Try it at undercut.nilanjan.xyz →](https://undercut.nilanjan.xyz)**
+
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Postgres + pgvector](https://img.shields.io/badge/Postgres-pgvector-4169E1?logo=postgresql&logoColor=white)
