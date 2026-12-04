@@ -7,7 +7,7 @@ every fact points at a real decision or article.
 
 | Metadata | Value |
 | --- | --- |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-04 |
 | Scope | Current implementation: health, search, ask |
 | API version | No version prefix; FastAPI app version `0.1.0` |
 
@@ -149,4 +149,5 @@ were checked against the running app on 2026-11-30.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | ask: answer model is now `gpt-5.4` (`ANSWER_MODEL`). |
 | 2026-11-30 | Created the API reference (health, search, ask) from the implementation and live checks; replaces the single-page `docs/api.md`. |

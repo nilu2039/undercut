@@ -14,8 +14,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     openai_api_key: str | None = None  # embeddings, extraction, answers
-    # the model that writes answers; the scope step and the eval graders stay on answer.MODEL
-    answer_model: str = "gpt-5.4-mini"
+    # the model that writes answers; the scope step and the eval graders stay on answer.MODEL (mini)
+    answer_model: str = "gpt-5.4"  # beat mini on cited docs (0.98 vs 0.90) and consistency answers, Dec 4
     answer_reasoning_effort: str | None = None  # e.g. "low" / "medium"; None = the model's default
     grader_model: str = "gpt-5.4-mini"  # eval-answers' point grader and claims checker
 

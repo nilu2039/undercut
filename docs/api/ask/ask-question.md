@@ -6,7 +6,7 @@ decision comes with a link to the FIA PDF.
 
 | Metadata | Value |
 | --- | --- |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-04 |
 | Availability | All environments |
 
 ## Endpoint and access
@@ -17,8 +17,8 @@ decision comes with a link to the FIA PDF.
 | URL | `/ask` |
 | Authentication | None |
 | Persistent side effects | Stores the response in the Redis answer cache for 24 hours |
-| OpenAI calls | 1 embedding + 2 chat calls (`gpt-5.4-mini`) per uncached question; none when cached |
-| Typical latency | 5–10 s uncached; milliseconds cached |
+| OpenAI calls | 1 embedding + 2 chat calls per uncached question (scope: `gpt-5.4-mini`; answer: `ANSWER_MODEL`, default `gpt-5.4`, about 2 cents); none when cached |
+| Typical latency | 5–15 s uncached (questions across many decisions take longest); milliseconds cached |
 
 ## Request body
 
@@ -136,4 +136,5 @@ says so and cites nothing; this is a 200, not an error.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Answers now come from `gpt-5.4` (setting `ANSWER_MODEL`); latency and cost updated. |
 | 2026-11-30 | Documented ask, its caching and rate limit, the answer pipeline and its limits. |
