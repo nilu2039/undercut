@@ -170,6 +170,35 @@ cd ../web && npm install && npm run dev  # site on :3000
 
 </details>
 
+## Deploy
+
+The live site runs the API on a VPS and the front end on Vercel.
+
+**API.** It runs on a VPS with Docker: [`compose.prod.yaml`](compose.prod.yaml) starts the API, Postgres and
+Redis without publishing any ports. A Caddy reverse proxy, shared with other apps on the server, reaches the
+API over an external Docker network called `web` (alias `undercut-api`) and gets its HTTPS certificate
+automatically. The server keeps its own `.env` with `POSTGRES_PASSWORD`, `OPENAI_API_KEY` and `CORS_ORIGINS`
+(a JSON list holding the site's origin). [`deploy.sh`](deploy.sh) does the updates:
+
+```bash
+./deploy.sh          # code: copy backend/ to the server, rebuild, restart, check /health
+./deploy.sh --data   # also replace the server's database with yours and clear cached answers
+```
+
+After a race weekend, run the scrape → `fetch-replays` steps above locally, then `./deploy.sh --data`. The
+restore runs in one transaction, so the server keeps its old data if it fails. Set `DEPLOY_HOST` (an SSH host,
+default `hushmark`) and `API_URL` to deploy somewhere else.
+
+**Front end.** It's a Vercel project with Root Directory `web`. Set these environment variables in Vercel;
+both are fixed at build time, so redeploy after changing them:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | The API's URL, e.g. `https://undercut-api.nilanjan.xyz` |
+| `NEXT_PUBLIC_SITE_URL` | The site's own URL, used for link previews, e.g. `https://undercut.nilanjan.xyz` |
+
+Pushes that don't touch `web/` skip the Vercel build ([`web/vercel.json`](web/vercel.json)).
+
 ## API
 
 | Endpoint | |
