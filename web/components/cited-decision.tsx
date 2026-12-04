@@ -7,9 +7,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { useByRef } from "@/hooks/use-by-ref";
 import { racePositionsSchema, replaySchema, type CitedDecision as Decision } from "@/lib/schemas";
 
-function Toggle({ label, children }: { label: string; children: ReactNode }) {
+/** A small "▸ label" switch that shows its children; `open` sets the starting state. */
+export function Toggle({ label, children, open = false }: { label: ReactNode; children: ReactNode; open?: boolean }) {
   return (
-    <Collapsible className="mt-2">
+    <Collapsible className="mt-2" defaultOpen={open}>
       <CollapsibleTrigger className="group cursor-pointer font-mono text-xs tracking-wide text-muted-foreground uppercase hover:text-foreground">
         <span aria-hidden className="mr-1 inline-block transition-transform group-data-[state=open]:rotate-90">▸</span>
         {label}

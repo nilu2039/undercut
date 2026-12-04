@@ -50,8 +50,12 @@ export function toItem(text: string): Item {
   let subject: string | undefined;
   const s = /^([^[\]—–]{3,70}?)\s+[—–]\s+/.exec(rest);
   if (s) [subject, rest] = [s[1].replaceAll("**", "").trim(), (opensBold(s[0]) ? "**" : "") + rest.slice(s[0].length)];
+  return { tag, subject, ...pullRefs(rest) };
+}
 
-  // citations go to the sources row, except an article right after "under", which the sentence needs
+/** Text with its citations pulled out into a list, except an article right after "under", which the sentence
+ * needs; the separators the removed citations leave are tidied away. */
+export function pullRefs(rest: string): { body: Piece[]; refs: string[] } {
   const refs: string[] = [];
   const body: Piece[] = [];
   for (const p of splitCitations(rest)) {
@@ -75,5 +79,5 @@ export function toItem(text: string): Item {
   const last = body.at(-1);
   if (last && "text" in last) last.text = last.text.trimEnd();
   const inline = new Set(body.flatMap((p) => ("ref" in p ? [p.ref] : [])));
-  return { tag, subject, body: body.filter((p) => !("text" in p) || p.text), refs: refs.filter((r) => !inline.has(r)) };
+  return { body: body.filter((p) => !("text" in p) || p.text), refs: refs.filter((r) => !inline.has(r)) };
 }
