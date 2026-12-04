@@ -16,7 +16,8 @@ Open, non-commercial project meant for public use. No F1 logos.
   "race control at night" timing screen (the comment at the top of `globals.css`): Barlow Condensed italic
   for display, JetBrains Mono for labels, refs and numbers, Inter for reading; signal red for the action,
   flag yellow for race control, a kerb stripe (`.kerb`), start lights while waiting. Generic motorsport
-  language only, no F1 marks. `web/DESIGN.md` (the earlier Perplexity-style reference) no longer applies.
+  language only, no F1 marks. `web/DESIGN.md` is the design guide (colours, type, answer layout rules);
+  keep it in step with `globals.css` and the components.
   Data: Axios client in `lib/api.ts` (calls the API straight from the browser, not through a Next proxy,
   so the API's per-IP rate limit sees real client IPs; the API allows its origin via `CORS_ORIGINS`),
   React Query hooks in `hooks/` (`use-ask.ts` mutation, `use-by-ref.ts` for `/replay` and

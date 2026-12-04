@@ -21,11 +21,11 @@
   --accent-tint: #3a1414;
   --flag: #ffd21f;
   --green: #2bd97c;
-  --purple: #b26bff;
   --danger: #ff6b6b;
 }
 /* shadcn's token names -> ours. Ours keep their names because the chart and replay CSS uses them
-   (our --muted is text, shadcn's muted is a fill; our --accent is teal, shadcn's accent is a hover fill). */
+   (our --muted is text, shadcn's muted is a fill; our --accent is the decision red, shadcn's accent is a hover
+   fill). The tokens and their uses are explained in DESIGN.md. */
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--fg);
