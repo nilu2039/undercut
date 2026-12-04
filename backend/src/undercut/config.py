@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     ask_limit_per_hour: int = 30
     # all clients together: model spend on new /ask answers per UTC day (about 2 cents a question on gpt-5.4)
     ask_daily_spend_cap_usd: float = 2.0
+    # browser origins allowed to call the API (the web/ app); JSON list in .env, e.g. ["https://example.org"]
+    cors_origins: list[str] = ["http://localhost:3000"]
 
     data_dir: Path = API_ROOT / "data"
 

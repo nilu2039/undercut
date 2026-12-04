@@ -12,7 +12,7 @@ document numbers and regulation articles.
 
 ```
 backend/    Python package `undercut`: ingestion pipelines, database, FastAPI app
-web/        Front end (later)
+web/        Next.js front end (ask page)
 docs/       Design decisions (e.g. parser-choice.md)
 docker-compose.yml   Postgres + pgvector, Redis
 ```
@@ -38,6 +38,7 @@ uv run undercut scrape --event "Las Vegas" --dry-run
 uv run undercut ingest-regs                     # regulations + guidelines -> Postgres (safe to re-run)
 uv run undercut ingest-decisions                # downloaded stewards' decisions -> Postgres (safe to re-run)
 uv run undercut serve                           # FastAPI on :8000, /health
+(cd web && npm install && npm run dev)          # front end on :3000, calls the API on :8000
 uv run pytest
 uv run pyright                                  # type check (same engine as VS Code Pylance)
 ```

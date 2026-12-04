@@ -120,3 +120,12 @@ def test_spend_cap_prices_tokens() -> None:
     assert spend_cap.dollars({"gpt-5.4-2026-03-05": usage(1_000_000, 100_000)}) == pytest.approx(4.0)
     assert spend_cap.dollars({"gpt-5.4-mini-2026-03-17": usage(1_000_000, 0)}) == pytest.approx(0.75)
     assert spend_cap.dollars({"unknown-model": usage(1_000_000, 0)}) == pytest.approx(5.0)  # dearest price
+
+
+def test_cors_allows_the_web_app_only(client: TestClient) -> None:
+    preflight = {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"}
+    ok = client.options("/ask", headers={"Origin": "http://localhost:3000", **preflight})
+    assert ok.status_code == 200
+    assert ok.headers["access-control-allow-origin"] == "http://localhost:3000"
+    other = client.options("/ask", headers={"Origin": "https://evil.example", **preflight})
+    assert "access-control-allow-origin" not in other.headers

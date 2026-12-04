@@ -10,7 +10,13 @@ Open, non-commercial project meant for public use. No F1 logos.
 
 ## Layout
 - `backend/` — all Python work (uv project, Python 3.12 pinned). Package in `backend/src/undercut/`.
-- `web/` — front end, later. Leave it alone for now.
+- `web/` — Next.js 16 front end (TypeScript, App Router, plain CSS, no Tailwind). One client page
+  (`app/page.tsx`) that calls `POST /ask` straight from the browser (not through a Next proxy, so the
+  API's per-IP rate limit sees real client IPs); the API allows its origin via `CORS_ORIGINS`.
+  `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is baked in at build time.
+  `lib/cite.ts` splits `[ref]` citations the same way as `answer.inline_refs`. Checks (from `web/`):
+  `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`. Read `web/AGENTS.md` first: this
+  Next.js version differs from older docs (bundled docs in `node_modules/next/dist/docs/`).
 - `docs/` — `api/` (HTTP API reference, one page per endpoint; keep in sync with `undercut/server/`),
   `parser-choice.md`.
 - `docker-compose.yml` (repo root) — `pgvector/pgvector:pg17` + `redis:7`. `.env` at repo root

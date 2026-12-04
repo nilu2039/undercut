@@ -66,7 +66,10 @@ them in a URL.
 - There is no pagination; `/search` returns at most `k` results.
 - Every operation finishes before its response; there are no queues or background jobs.
 - `HEAD` is not supported: `HEAD /health` returns `405`.
-- CORS is not configured, so a browser app on another origin cannot call the API yet.
+- CORS: browsers may call the API from the origins in `CORS_ORIGINS` (a JSON list in `.env`;
+  default `["http://localhost:3000"]`, the `web/` dev server), with `GET`/`POST` and a
+  `Content-Type` header. Other origins get no `Access-Control-Allow-Origin` header, so browsers
+  block them; non-browser clients are unaffected.
 - There is no request ID or rate-limit header in responses.
 
 ## Shared errors
@@ -153,6 +156,7 @@ were checked against the running app on 2026-11-30; the 503s on 2026-12-04.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | CORS for the origins in `CORS_ORIGINS` (the `web/` app). |
 | 2026-12-04 | Evidence links point to `backend/` (folder renamed from `api/`). |
 | 2026-12-04 | ask: daily spend cap (503); Redis down now refuses new questions. |
 | 2026-12-04 | ask: answer model is now `gpt-5.4` (`ANSWER_MODEL`). |
