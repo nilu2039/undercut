@@ -5,7 +5,7 @@ A success means Postgres answered a small query and Redis answered a ping.
 
 | Metadata | Value |
 | --- | --- |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-04 |
 | Availability | All environments |
 
 ## Endpoint and access
@@ -63,8 +63,8 @@ interval or `Retry-After`.
 - The probe does not check that migrations are applied, that documents are loaded, that
   embeddings or extractions exist, or that `OPENAI_API_KEY` works. A 200 does not guarantee
   `/ask` can answer.
-- A Redis outage fails this probe even though [/search](../search/search-documents.md) and
-  [/ask](../ask/ask-question.md) keep working without Redis (uncached, unlimited). See
+- A Redis outage fails this probe. [/search](../search/search-documents.md) keeps working without
+  Redis; [/ask](../ask/ask-question.md) refuses new questions (503). See
   [known discrepancies](../README.md#known-discrepancies).
 - Failure is 500, not 503.
 
@@ -78,4 +78,5 @@ interval or `Retry-After`.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | A Redis outage now stops `/ask` too. |
 | 2026-11-30 | Documented the health probe, its failure shape and limitations. |

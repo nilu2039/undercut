@@ -118,19 +118,6 @@ def citation_recall(
     )
 
 
-# $ per 1M tokens (input, output). shortcut: ignores the cached-input discount, so costs are an upper bound
-PRICES = {"gpt-5.4-mini": (0.75, 4.50), "gpt-5.4": (2.50, 15.0), "gpt-5.5": (5.0, 30.0)}
-
-
-def cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
-    """Dollar cost of the tokens; model names carry a date suffix, so match the longest known prefix."""
-    known = [m for m in PRICES if model.startswith(m)]
-    if not known:
-        return None
-    price_in, price_out = PRICES[max(known, key=len)]
-    return (input_tokens * price_in + output_tokens * price_out) / 1e6
-
-
 def grader_llm() -> Any:
     from undercut.answer import llm
     from undercut.config import get_settings

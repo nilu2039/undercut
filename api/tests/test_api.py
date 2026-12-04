@@ -5,11 +5,13 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages.ai import UsageMetadata
 
 from undercut import answer, db, search
 from undercut.answer import CitedDecision, Result, Scope
 from undercut.config import get_settings
 from undercut.search import Hit
+from undercut.server import spend_cap
 from undercut.server.main import app
 
 LV64 = "2026/Las Vegas Grand Prix/64"
@@ -40,9 +42,14 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     def cache_set(key: str, value: str, ttl_seconds: int) -> None:
         store[key] = value
 
+    def add_amount(key: str, amount: float, ttl_seconds: int) -> float:
+        store[key] = str(float(store.get(key, 0)) + amount)
+        return float(store[key])
+
     monkeypatch.setattr(db, "cache_get", store.get)
     monkeypatch.setattr(db, "cache_set", cache_set)
     monkeypatch.setattr(db, "count_hit", count_hit)
+    monkeypatch.setattr(db, "add_amount", add_amount)
     monkeypatch.setattr(answer, "ask", ask)
     yield TestClient(app)
 
@@ -85,11 +92,31 @@ def test_search(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.get("/search", params={"q": "safety car", "mode": "semantic"}).status_code == 422
 
 
-def test_ask_works_when_redis_is_down(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ask_refuses_when_redis_is_down(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def down(*args: Any) -> Any:
         raise ConnectionError("redis down")
 
-    for name in ("cache_get", "cache_set", "count_hit"):
+    for name in ("cache_get", "cache_set", "count_hit", "add_amount"):
         monkeypatch.setattr(db, name, down)
     res = client.post("/ask", json={"question": "What did Hadjar get in Vegas?"})
-    assert res.status_code == 200 and res.json()["cached"] is False
+    assert res.status_code == 503 and CALLS == []  # the spend cap can't be checked, so no model call
+
+
+def test_ask_daily_spend_cap(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "ask_daily_spend_cap_usd", 1.0)
+    assert client.post("/ask", json={"question": "What did Hadjar get in Vegas?"}).status_code == 200
+    db.add_amount(spend_cap.key(), 1.0, 60)  # today's spend reaches the cap
+    res = client.post("/ask", json={"question": "Why did Hamilton get a penalty?"})
+    assert res.status_code == 503 and "budget" in res.json()["detail"]
+    assert len(CALLS) == 1
+    # cached answers are still served
+    assert client.post("/ask", json={"question": "What did Hadjar get in Vegas?"}).json()["cached"] is True
+
+
+def test_spend_cap_prices_tokens() -> None:
+    def usage(i: int, o: int) -> UsageMetadata:
+        return {"input_tokens": i, "output_tokens": o, "total_tokens": i + o}
+
+    assert spend_cap.dollars({"gpt-5.4-2026-03-05": usage(1_000_000, 100_000)}) == pytest.approx(4.0)
+    assert spend_cap.dollars({"gpt-5.4-mini-2026-03-17": usage(1_000_000, 0)}) == pytest.approx(0.75)
+    assert spend_cap.dollars({"unknown-model": usage(1_000_000, 0)}) == pytest.approx(5.0)  # dearest price

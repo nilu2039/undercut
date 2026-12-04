@@ -1,6 +1,7 @@
 """Eval scoring (no database: hits are built by hand)."""
 
-from undercut.evals import compare, cost, mean, score
+from undercut.answer import cost
+from undercut.evals import compare, mean, score
 from undercut.search import Hit
 
 LV64 = "2026/Las Vegas Grand Prix/64"

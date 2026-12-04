@@ -210,6 +210,19 @@ def inline_refs(text: str) -> list[str]:
     return [r.strip() for group in re.findall(r"\[([^\[\]]+)\]", text) for r in re.split(r"[,;]", group)]
 
 
+# $ per 1M tokens (input, output). shortcut: ignores the cached-input discount, so costs are an upper bound
+PRICES = {"gpt-5.4-mini": (0.75, 4.50), "gpt-5.4": (2.50, 15.0), "gpt-5.5": (5.0, 30.0)}
+
+
+def cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
+    """Dollar cost of the tokens; model names carry a date suffix, so match the longest known prefix."""
+    known = [m for m in PRICES if model.startswith(m)]
+    if not known:
+        return None
+    price_in, price_out = PRICES[max(known, key=len)]
+    return (input_tokens * price_in + output_tokens * price_out) / 1e6
+
+
 @lru_cache
 def llm(model: str = MODEL, reasoning_effort: str | None = None) -> ChatOpenAI:
     key = get_settings().openai_api_key

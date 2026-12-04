@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request
 
 from undercut import answer
-from undercut.server import answer_cache, rate_limit
+from undercut.server import answer_cache, rate_limit, spend_cap
 from undercut.server.schemas import AskRequest, AskResponse, CitedDecision
 
 router = APIRouter(tags=["ask"])
@@ -9,12 +9,14 @@ router = APIRouter(tags=["ask"])
 
 @router.post("/ask")
 def ask(body: AskRequest, request: Request) -> AskResponse:
-    """A cited answer. Cached answers are returned first and don't count towards the rate limit."""
+    """A cited answer. Cached answers are returned first and count towards neither limit."""
     if cached := answer_cache.get(body.question):
         return cached
     rate_limit.enforce(request)
+    spend_cap.check()
 
-    result = answer.ask(body.question)
+    with spend_cap.track():
+        result = answer.ask(body.question)
     response = AskResponse(
         question=body.question,
         answer=result.answer,

@@ -34,7 +34,8 @@ behavioural detail.
 
 There is no authentication. Any caller can use every endpoint. Keep the server local: the
 default listen address is `127.0.0.1`. The only per-caller control is the
-[`/ask` rate limit](ask/ask-question.md#rate-limit-and-caching), keyed by the client IP the server sees.
+[`/ask` rate limit](ask/ask-question.md#rate-limit-spend-cap-and-caching), keyed by the client IP the server
+sees; a daily spend cap on `/ask` applies to all callers together.
 
 All endpoints are available in every environment; there are no development-only routes.
 
@@ -95,6 +96,7 @@ Validation and routing errors use FastAPI's default JSON shape, with a `detail` 
 | 404 | `{"detail": "Not Found"}` | Unknown path. Check the path. |
 | 405 | `{"detail": "Method Not Allowed"}` | Known path, wrong method, including `HEAD`. |
 | 429 | `{"detail": "limit of 30 new questions per hour reached"}` | `/ask` only: hourly limit of uncached questions reached. Wait for the next hour or ask a cached question. |
+| 503 | `{"detail": "…"}` | `/ask` only: today's spend cap is reached, or Redis is down so it can't be checked. See [ask errors](ask/ask-question.md#error-responses). |
 | 500 | Plain text `Internal Server Error` (`text/plain`) | Database, Redis (for `/health`), OpenAI or an unexpected failure. Details are withheld. Retry later; the endpoints write nothing permanent, so retries are safe. |
 
 Endpoint-specific errors are on each page.
@@ -104,9 +106,9 @@ Endpoint-specific errors are on each page.
 - **500 responses are plain text**, not JSON. Clients must not assume every error body has
   `detail`. Check the status and content type first.
 - **`/health` returns 500, not 503, when a dependency is down**, and it fails when Redis is
-  down even though `/ask` and `/search` keep working without Redis (see below).
-- **The `/ask` rate limit fails open:** if Redis is unavailable, `/ask` answers without caching
-  or limits. Acceptable for local use; revisit before the API is public.
+  down even though `/search` keeps working without Redis.
+- **Redis outages are handled differently per step:** the `/ask` cache and rate limit fail open
+  (skipped), but the spend cap fails closed, so `/ask` returns 503 until Redis is back.
 - **The rate limit uses the connecting IP.** Behind a reverse proxy every caller shares the
   proxy's IP and therefore one limit; `X-Forwarded-For` is not read.
 
@@ -133,21 +135,24 @@ Endpoint-specific errors are on each page.
    PDF), article refs as labels.
 3. For a "show me the sources" view, or when an answer is thin, call
    [/search](search/search-documents.md) with the same text to list the ranked documents.
-4. Handle `429` by telling the user to wait; cached repeats of earlier questions still work.
+4. Handle `429` and `503` by telling the user to wait (an hour, or until midnight UTC for the
+   daily budget); cached repeats of earlier questions still work.
 
 ## Evidence
 
 The reference is grounded in the [app wiring](../../api/src/undercut/server/main.py),
 [routes](../../api/src/undercut/server/routes/), [request/response models](../../api/src/undercut/server/schemas.py),
 [answer cache](../../api/src/undercut/server/answer_cache.py), [rate limit](../../api/src/undercut/server/rate_limit.py),
+[spend cap](../../api/src/undercut/server/spend_cap.py),
 [search](../../api/src/undercut/search.py), [answer pipeline](../../api/src/undercut/answer.py) and
 [settings](../../api/src/undercut/config.py). [API tests](../../api/tests/test_api.py) cover caching,
-rate limiting, validation and Redis outages with fakes. Error shapes and edge cases on these pages
-were checked against the running app on 2026-11-30.
+rate limiting, the spend cap, validation and Redis outages with fakes. Error shapes and edge cases on these pages
+were checked against the running app on 2026-11-30; the 503s on 2026-12-04.
 
 ## Changelog
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | ask: daily spend cap (503); Redis down now refuses new questions. |
 | 2026-12-04 | ask: answer model is now `gpt-5.4` (`ANSWER_MODEL`). |
 | 2026-11-30 | Created the API reference (health, search, ask) from the implementation and live checks; replaces the single-page `docs/api.md`. |

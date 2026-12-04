@@ -89,8 +89,9 @@ def eval_answers(
     """Answer the golden questions; score cited docs/articles and answer points (and claims, if asked)."""
     from langchain_core.callbacks import get_usage_metadata_callback
 
+    from undercut.answer import cost
     from undercut.config import get_settings
-    from undercut.evals import cost, mean, run_answers
+    from undercut.evals import mean, run_answers
 
     def fmt(v: float | None) -> str:
         return "   -" if v is None else f"{v:4.2f}"

@@ -60,3 +60,12 @@ def count_hit(key: str, window_seconds: int) -> int:
     pipe.expire(key, window_seconds, nx=True)
     count: Any = pipe.execute()[0]
     return int(count)
+
+
+def add_amount(key: str, amount: float, ttl_seconds: int) -> float:
+    """Add to a running total; the key expires ttl_seconds after it is created. Returns the new total."""
+    pipe: Any = _redis().pipeline()
+    pipe.incrbyfloat(key, amount)
+    pipe.expire(key, ttl_seconds, nx=True)
+    total: Any = pipe.execute()[0]
+    return float(total)
