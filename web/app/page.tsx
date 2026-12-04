@@ -21,14 +21,27 @@ export async function generateMetadata({ searchParams }: PageProps<"/">): Promis
 
 /** Reads `?q=` at request time; the heading and footer around it stay prerendered. */
 async function SharedAsk({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  return <AskPanel initialQuestion={await sharedQuestion(searchParams)} />;
+  return <AskPanel initialQuestion={await sharedQuestion(searchParams)} intro={intro} />;
 }
+
+/** Hero; beside an answer on wide screens it shrinks and drops its explainer to leave room for the ask box. */
+const intro = (
+  <>
+    <h1 className="mt-16 font-display text-[clamp(3.5rem,13vw,7rem)] leading-[0.85] font-extrabold uppercase italic lg:group-data-split:mt-8 lg:group-data-split:text-6xl">
+      Was that a <span className="text-primary">penalty?</span>
+    </h1>
+    <p className="mt-6 max-w-[34rem] text-lg text-muted-foreground lg:group-data-split:hidden">
+      Ask about any incident. Get the stewards&apos; precedents, the penalties handed out and whether they were
+      consistent, each cited to its FIA document and regulation article.
+    </p>
+  </>
+);
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <div className="kerb" aria-hidden />
-      <main className="mx-auto max-w-[760px] px-5 pt-10 pb-12">
+      <main className="mx-auto max-w-[760px] px-5 pt-10 pb-12 lg:has-data-split:max-w-[1600px] lg:has-data-split:px-8">
         <header className="flex items-center justify-between font-mono text-xs tracking-widest text-muted-foreground uppercase">
           <span className="font-display text-2xl font-extrabold tracking-normal text-foreground normal-case italic">
             Under<span className="text-primary">cut</span>
@@ -39,15 +52,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           </span>
         </header>
 
-        <h1 className="mt-16 font-display text-[clamp(3.5rem,13vw,7rem)] leading-[0.85] font-extrabold uppercase italic">
-          Was that a <span className="text-primary">penalty?</span>
-        </h1>
-        <p className="mt-6 max-w-[34rem] text-lg text-muted-foreground">
-          Ask about any incident. Get the stewards&apos; precedents, the penalties handed out and whether they were
-          consistent, each cited to its FIA document and regulation article.
-        </p>
-
-        <Suspense fallback={<AskPanel />}>
+        <Suspense fallback={<AskPanel intro={intro} />}>
           <SharedAsk searchParams={searchParams} />
         </Suspense>
 

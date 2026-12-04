@@ -64,6 +64,13 @@ in front.
 4. Start lights while waiting, then the answer card.
 5. Footer: the model may be wrong, guidelines are not regulations, not affiliated, data sources.
 
+**Wide screens.** Before a question it stays one 760 px column. Once a question is asked (`data-split` on
+`AskPanel`), from `lg` (1024 px) the page widens to 1600 px and splits into panes so the answer is on screen
+without scrolling past the hero: a sticky 22 rem left pane (smaller headline, explainer hidden, ask box and
+examples) and the answer on the right. From `2xl` (1536 px) the answer card splits again: answer text on the
+left, the opening replay and "All sources" in a 26 rem column on the right. Narrower screens keep the one
+column, in the same order.
+
 ## Answer card
 
 The model writes plain lines; `lib/blocks.ts` turns them into a layout (no backend change). Top to bottom:

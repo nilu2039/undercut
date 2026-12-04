@@ -22,11 +22,16 @@ export function AnswerCard({ data }: { data: AskResponse }) {
         </span>
         <h2 className="mt-2 font-display text-[1.75rem] leading-tight font-bold italic">{data.question}</h2>
       </div>
-      <div className="p-6">
-        {n <= FEW && <LeadReplay decisions={data.cited_decisions} />}
-        <AnswerText answer={data.answer} decisions={decisions} />
+      {/* 2xl: text on the left, the replay and sources in a column on the right (rows: replay, sources, rest, share) */}
+      <div className="p-6 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_26rem] 2xl:grid-rows-[auto_auto_1fr_auto] 2xl:gap-x-8">
+        <div className="2xl:col-start-2 2xl:row-start-1">
+          {n <= FEW && <LeadReplay decisions={data.cited_decisions} />}
+        </div>
+        <div className="2xl:col-start-1 2xl:row-span-3 2xl:row-start-1">
+          <AnswerText answer={data.answer} decisions={decisions} />
+        </div>
         {(n > 0 || data.cited_articles.length > 0) && (
-          <div className="mt-8 border-t pt-4">
+          <div className="mt-8 border-t pt-4 2xl:col-start-2 2xl:row-start-2 2xl:mt-0 2xl:border-t-0 2xl:pt-0">
             <Toggle
               open={n <= 3}
               label={`All sources · ${n} decision${n === 1 ? "" : "s"} · ${data.cited_articles.length} articles`}
@@ -44,7 +49,9 @@ export function AnswerCard({ data }: { data: AskResponse }) {
             </Toggle>
           </div>
         )}
-        <ShareBar question={data.question} />
+        <div className="2xl:col-start-1 2xl:row-start-4">
+          <ShareBar question={data.question} />
+        </div>
       </div>
     </section>
   );

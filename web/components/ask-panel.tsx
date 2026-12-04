@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { AnswerCard } from "@/components/answer-card";
 import { AskForm } from "@/components/ask-form";
 import { StartLights } from "@/components/start-lights";
@@ -9,8 +9,10 @@ import { errorMessage } from "@/lib/api";
 import { questionSchema } from "@/lib/schemas";
 
 /** The question box and what it returns: a status line while waiting, then the answer or an error.
- * A shared link (`/?q=`) asks its question on load; every question asked goes into the address bar. */
-export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
+ * A shared link (`/?q=`) asks its question on load; every question asked goes into the address bar.
+ * On wide screens, once a question is asked, `intro` and the box become a sticky left pane beside the answer
+ * (`data-split`, which the page and hero read through `has-`/`group-` variants). */
+export function AskPanel({ initialQuestion, intro }: { initialQuestion?: string; intro?: ReactNode }) {
   const ask = useAsk();
   const asked = useRef(false);
 
@@ -27,15 +29,23 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
   }, [initialQuestion, ask]);
 
   return (
-    <>
-      <AskForm initialQuestion={initialQuestion} pending={ask.isPending} onAsk={onAsk} />
-      {ask.isPending && <StartLights />}
-      {ask.isError && (
-        <p className="mt-8 rounded-xl border border-destructive/40 bg-card px-4 py-3 text-sm text-destructive" role="alert">
-          {errorMessage(ask.error)}
-        </p>
-      )}
-      {ask.data && <AnswerCard data={ask.data} />}
-    </>
+    <div
+      data-split={ask.isIdle ? undefined : ""}
+      className="group lg:data-split:grid lg:data-split:grid-cols-[22rem_minmax(0,1fr)] lg:data-split:items-start lg:data-split:gap-10"
+    >
+      <div className="lg:group-data-split:sticky lg:group-data-split:top-0 lg:group-data-split:max-h-dvh lg:group-data-split:overflow-y-auto lg:group-data-split:pb-6">
+        {intro}
+        <AskForm initialQuestion={initialQuestion} pending={ask.isPending} onAsk={onAsk} />
+      </div>
+      <div className="min-w-0">
+        {ask.isPending && <StartLights />}
+        {ask.isError && (
+          <p className="mt-8 rounded-xl border border-destructive/40 bg-card px-4 py-3 text-sm text-destructive" role="alert">
+            {errorMessage(ask.error)}
+          </p>
+        )}
+        {ask.data && <AnswerCard data={ask.data} />}
+      </div>
+    </div>
   );
 }
