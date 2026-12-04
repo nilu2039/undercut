@@ -61,8 +61,11 @@ in front.
 1. Wordmark ("Under**cut**", the second half red) and the "2026 season" live dot.
 2. Hero: "WAS THAT A **PENALTY?**" and one sentence on what the site does.
 3. Ask box, with three example questions under it ("Try").
-4. Start lights while waiting, then the answer card.
-5. Footer: the model may be wrong, guidelines are not regulations, not affiliated, data sources.
+4. On the landing only (no question asked, no `?q=`): "WHAT YOU GET", three cards (Precedents, Penalties,
+   Replays) and a line on citations (`home` in `app/page.tsx`). Replays are named here on purpose: nothing
+   else on the landing says they exist.
+5. Start lights while waiting, then the answer card.
+6. Footer: the model may be wrong, guidelines are not regulations, not affiliated, data sources.
 
 **Wide screens.** Before a question it stays one 760 px column. Once a question is asked (`data-split` on
 `AskPanel`), from `lg` (1024 px) the page widens to 1600 px and splits into panes so the answer is on screen

@@ -21,7 +21,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/">): Promis
 
 /** Reads `?q=` at request time; the heading and footer around it stay prerendered. */
 async function SharedAsk({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  return <AskPanel initialQuestion={await sharedQuestion(searchParams)} intro={intro} />;
+  return <AskPanel initialQuestion={await sharedQuestion(searchParams)} intro={intro} home={home} />;
 }
 
 /** Hero; beside an answer on wide screens it shrinks and drops its explainer to leave room for the ask box. */
@@ -35,6 +35,48 @@ const intro = (
       consistent, each cited to its FIA document and regulation article.
     </p>
   </>
+);
+
+const FEATURES = [
+  {
+    label: "Precedents",
+    title: "Incidents like yours",
+    text: "Every 2026 stewards' decision, searched by what happened: the collisions, track limits and unsafe releases closest to your question.",
+  },
+  {
+    label: "Penalties",
+    title: "Was it consistent?",
+    text: "What each driver got and under which regulation article, side by side, so you can see whether like was punished like.",
+  },
+  {
+    label: "Replays",
+    title: "Watch the incident",
+    text: "The cars on the track map from 10 seconds before to 6 after, with speed, gear, throttle and brake. Race decisions add the lap-by-lap positions.",
+  },
+];
+
+/** The landing under the ask box: what the site does, replays included. Gone once a question is asked. */
+const home = (
+  <section aria-labelledby="what" className="mt-16">
+    <h2 id="what" className="flex items-center gap-2 font-mono text-xs tracking-widest text-flag uppercase">
+      <span className="h-3 w-1 bg-flag" aria-hidden />
+      What you get
+    </h2>
+    <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+      {FEATURES.map((f, i) => (
+        <li key={f.label} className="rounded-xl border bg-card/60 p-4">
+          <p className="font-mono text-xs tracking-widest text-faint uppercase">
+            {String(i + 1).padStart(2, "0")} · {f.label}
+          </p>
+          <h3 className="mt-2 font-display text-2xl leading-tight font-bold uppercase italic">{f.title}</h3>
+          <p className="mt-2 text-sm text-muted-foreground">{f.text}</p>
+        </li>
+      ))}
+    </ol>
+    <p className="mt-6 font-mono text-xs leading-relaxed text-faint">
+      Every answer cites its FIA document numbers and regulation articles, linked to the original PDFs.
+    </p>
+  </section>
 );
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -52,7 +94,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           </span>
         </header>
 
-        <Suspense fallback={<AskPanel intro={intro} />}>
+        <Suspense fallback={<AskPanel intro={intro} home={home} />}>
           <SharedAsk searchParams={searchParams} />
         </Suspense>
 

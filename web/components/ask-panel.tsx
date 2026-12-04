@@ -11,8 +11,13 @@ import { questionSchema } from "@/lib/schemas";
 /** The question box and what it returns: a status line while waiting, then the answer or an error.
  * A shared link (`/?q=`) asks its question on load; every question asked goes into the address bar.
  * On wide screens, once a question is asked, `intro` and the box become a sticky left pane beside the answer
- * (`data-split`, which the page and hero read through `has-`/`group-` variants). */
-export function AskPanel({ initialQuestion, intro }: { initialQuestion?: string; intro?: ReactNode }) {
+ * (`data-split`, which the page and hero read through `has-`/`group-` variants).
+ * `home` shows under the box only on the landing: not once a question is asked or a shared link loads. */
+export function AskPanel({ initialQuestion, intro, home }: {
+  initialQuestion?: string;
+  intro?: ReactNode;
+  home?: ReactNode;
+}) {
   const ask = useAsk();
   const asked = useRef(false);
 
@@ -38,6 +43,7 @@ export function AskPanel({ initialQuestion, intro }: { initialQuestion?: string;
         <AskForm initialQuestion={initialQuestion} pending={ask.isPending} onAsk={onAsk} />
       </div>
       <div className="min-w-0">
+        {ask.isIdle && !initialQuestion && home}
         {ask.isPending && <StartLights />}
         {ask.isError && (
           <p className="mt-8 rounded-xl border border-destructive/40 bg-card px-4 py-3 text-sm text-destructive" role="alert">
