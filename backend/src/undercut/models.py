@@ -14,6 +14,7 @@ from sqlalchemy import (
     Computed,
     Date,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     String,
@@ -22,7 +23,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 EMBEDDING_DIM = 384  # OpenAI text-embedding-3-small, shortened (embeddings.py); change = migration
@@ -165,3 +166,47 @@ class Decision(Base):
             persisted=True,
         ),
     )
+
+
+class RaceLap(Base):
+    """One row per car per race lap, from Jolpica (laps.py, `undercut fetch-laps`)."""
+
+    __tablename__ = "race_laps"
+    __table_args__ = (UniqueConstraint("season", "event", "car_number", "lap", name="uq_race_lap"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    season: Mapped[int] = mapped_column(Integer)
+    event: Mapped[str] = mapped_column(Text)  # the FIA name used in decisions, e.g. "São Paulo Grand Prix"
+    car_number: Mapped[int] = mapped_column(Integer)
+    driver_code: Mapped[str] = mapped_column(Text)  # "LEC"
+    lap: Mapped[int] = mapped_column(Integer)
+    position: Mapped[int] = mapped_column(Integer)  # at the end of the lap
+
+
+class Replay(Base):
+    """The OpenF1 race control incident a decision is about, with a short slice of car positions and telemetry
+    around it (replays.py, `undercut fetch-replays`)."""
+
+    __tablename__ = "replays"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    decision_id: Mapped[int] = mapped_column(ForeignKey("decisions.id", ondelete="CASCADE"), unique=True)
+    at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))  # incident time from race control, UTC
+    message: Mapped[str] = mapped_column(Text)  # "TURN 12 INCIDENT INVOLVING CARS 16 (LEC) AND 30 (LAW) NOTED…"
+    turn: Mapped[int | None] = mapped_column(Integer)
+    lap: Mapped[int | None] = mapped_column(Integer)  # the decision's first car's lap at `at`, from OpenF1
+    # {"cars": [{"car_number", "driver_code", "pos": {"t", "x", "y"}, "tel": {"t", "speed", "throttle", "brake",
+    # "gear"}}]}; t = seconds from `at`
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class TrackOutline(Base):
+    """One lap of car positions per event: the circuit drawn in OpenF1's x/y coordinates."""
+
+    __tablename__ = "track_outlines"
+    __table_args__ = (UniqueConstraint("season", "event", name="uq_track_outline"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    season: Mapped[int] = mapped_column(Integer)
+    event: Mapped[str] = mapped_column(Text)
+    points: Mapped[list[list[int]]] = mapped_column(JSONB)  # [[x, y], ...]

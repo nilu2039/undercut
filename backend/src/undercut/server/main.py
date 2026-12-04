@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from undercut.config import get_settings
-from undercut.server.routes import ask, health, search
+from undercut.server.routes import ask, health, race_positions, replay, search
 
 app = FastAPI(
     title="Undercut",
@@ -22,5 +22,5 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-for module in (health, search, ask):
+for module in (health, search, ask, race_positions, replay):
     app.include_router(module.router)

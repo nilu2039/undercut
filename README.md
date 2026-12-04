@@ -37,6 +37,8 @@ uv run undercut scrape --season 2026            # download new stewards' decisio
 uv run undercut scrape --event "Las Vegas" --dry-run
 uv run undercut ingest-regs                     # regulations + guidelines -> Postgres (safe to re-run)
 uv run undercut ingest-decisions                # downloaded stewards' decisions -> Postgres (safe to re-run)
+uv run undercut fetch-laps                      # lap-by-lap race positions from Jolpica (after each race)
+uv run undercut fetch-replays                   # incident replays from OpenF1 (after a race weekend, not during a session)
 uv run undercut serve                           # FastAPI on :8000, /health
 (cd web && npm install && npm run dev)          # front end on :3000, calls the API on :8000
 uv run pytest

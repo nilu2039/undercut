@@ -49,6 +49,30 @@ def ingest_decisions(season: int = typer.Option(2026, help="Season year.")) -> N
         typer.echo(f"{name}: {n}")
 
 
+@app.command("fetch-laps")
+def fetch_laps(
+    season: int = typer.Option(2026, help="Season year."),
+    refetch: bool = typer.Option(False, "--refetch", help="Fetch races already stored again."),
+) -> None:
+    """Store lap-by-lap race positions from Jolpica for finished races not yet stored (run after each race)."""
+    from undercut.laps import fetch_season
+
+    for event, n in fetch_season(season, refetch).items():
+        typer.echo(f"{event}: {n} laps")
+
+
+@app.command("fetch-replays")
+def fetch_replays(
+    season: int = typer.Option(2026, help="Season year."),
+    event: str | None = typer.Option(None, help="Only events whose name contains this text."),
+) -> None:
+    """Store OpenF1 incident replays for decisions that have none (not during a live session)."""
+    from undercut.replays import fetch_season
+
+    for name, n in fetch_season(season, event).items():
+        typer.echo(f"{name}: {n}")
+
+
 @app.command()
 def embed(
     everything: bool = typer.Option(False, "--all", help="Re-embed every row (after changing the model)."),

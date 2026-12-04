@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { splitCitations } from "@/lib/cite";
+import { RaceChart, type RacePositions } from "./RaceChart";
+import { ReplayPlayer, type Replay } from "./ReplayPlayer";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -30,8 +32,33 @@ async function errorMessage(res: Response): Promise<string> {
   return "Something went wrong. Please try again later.";
 }
 
+/** `GET path?ref=` for each cited decision, keyed by ref; decisions without one (404) are left out. */
+function useByRef<T extends { ref: string }>(path: string, refs: string[]): Map<string, T> {
+  const [found, setFound] = useState(new Map<string, T>());
+  const key = refs.join("\n");
+  useEffect(() => {
+    let live = true;
+    void Promise.all(
+      key.split("\n").map((ref) =>
+        fetch(`${API_URL}${path}?ref=${encodeURIComponent(ref)}`)
+          .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
+          .catch(() => null),
+      ),
+    ).then((items) => {
+      if (live) setFound(new Map(items.filter((c) => c !== null).map((c) => [c.ref, c])));
+    });
+    return () => {
+      live = false;
+    };
+  }, [path, key]);
+  return found;
+}
+
 function Answer({ data }: { data: AskResponse }) {
   const decisions = new Map(data.cited_decisions.map((d) => [d.ref, d]));
+  const refs = data.cited_decisions.map((d) => d.ref);
+  const charts = useByRef<RacePositions>("/race-positions", refs);
+  const replays = useByRef<Replay>("/replay", refs);
   return (
     <section className="answer" aria-live="polite">
       <div className="answer-text">
@@ -55,6 +82,18 @@ function Answer({ data }: { data: AskResponse }) {
               <li key={d.ref}>
                 {d.url ? <a href={d.url} target="_blank" rel="noreferrer">{d.ref}</a> : d.ref}
                 {d.title && <span className="muted"> · {d.title}</span>}
+                {replays.has(d.ref) && (
+                  <details className="chart-toggle">
+                    <summary>Replay the incident</summary>
+                    <ReplayPlayer data={replays.get(d.ref)!} />
+                  </details>
+                )}
+                {charts.has(d.ref) && (
+                  <details className="chart-toggle">
+                    <summary>Race positions</summary>
+                    <RaceChart data={charts.get(d.ref)!} />
+                  </details>
+                )}
               </li>
             ))}
           </ul>

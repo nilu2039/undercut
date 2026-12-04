@@ -1,5 +1,6 @@
 """API tests with Redis and the model replaced by fakes (no services needed)."""
 
+import datetime as dt
 from collections.abc import Iterator
 from typing import Any
 
@@ -7,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages.ai import UsageMetadata
 
-from undercut import answer, db, search
+from undercut import answer, db, laps, replays, search
 from undercut.answer import CitedDecision, Result, Scope
 from undercut.config import get_settings
 from undercut.search import Hit
@@ -129,3 +130,51 @@ def test_cors_allows_the_web_app_only(client: TestClient) -> None:
     assert ok.headers["access-control-allow-origin"] == "http://localhost:3000"
     other = client.options("/ask", headers={"Origin": "https://evil.example", **preflight})
     assert "access-control-allow-origin" not in other.headers
+
+
+def test_race_positions(monkeypatch: pytest.MonkeyPatch, client: TestClient) -> None:
+    cars = [laps.CarPositions(16, "LEC", True, [2, 1]), laps.CarPositions(30, "LAW", True, [1, 2])]
+    found = laps.RacePositions("2026/São Paulo Grand Prix/79", "São Paulo Grand Prix", 2, 2, cars)
+
+    def race_positions(ref: str) -> laps.RacePositions | None:
+        return found if ref == found.ref else None
+
+    monkeypatch.setattr(laps, "race_positions", race_positions)
+
+    ok = client.get("/race-positions", params={"ref": found.ref})
+    assert ok.status_code == 200
+    assert ok.json()["incident_lap"] == 2
+    assert ok.json()["cars"][0] == {
+        "car_number": 16,
+        "driver_code": "LEC",
+        "involved": True,
+        "positions": [2, 1],
+    }
+    missing = client.get("/race-positions", params={"ref": "2026/São Paulo Grand Prix/1"})
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": "no race positions for this decision"}
+
+
+def test_replay(monkeypatch: pytest.MonkeyPatch, client: TestClient) -> None:
+    car = {
+        "car_number": 16,
+        "driver_code": "LEC",
+        "pos": {"t": [-0.2, 0.1], "x": [-3228, -3240], "y": [-147, -150]},
+        "tel": {"t": [0.0], "speed": [131], "throttle": [1], "brake": [100], "gear": [2]},
+    }
+    at = dt.datetime(2026, 11, 8, 18, 36, 34, tzinfo=dt.UTC)
+    found = replays.ReplayView(
+        "2026/São Paulo Grand Prix/79", at, "TURN 12 …", 12, 69, "race_control", [[0, 0], [1, 1]], [car]
+    )
+
+    def replay(ref: str) -> replays.ReplayView | None:
+        return found if ref == found.ref else None
+
+    monkeypatch.setattr(replays, "replay", replay)
+    ok = client.get("/replay", params={"ref": found.ref})
+    assert ok.status_code == 200
+    assert ok.json()["at"] == "2026-11-08T18:36:34Z"
+    assert ok.json()["cars"] == [car]
+    assert ok.json()["timing"] == "race_control"
+    missing = client.get("/replay", params={"ref": "2026/São Paulo Grand Prix/1"})
+    assert (missing.status_code, missing.json()) == (404, {"detail": "no replay for this decision"})

@@ -96,7 +96,29 @@ Open, non-commercial project meant for public use. No F1 logos.
   red = governance, orange = document references.
 - Driving Standards Guidelines and Penalty Guidelines: `doc_type='guideline'` (no regulatory value).
   Penalty Guidelines is a table → one chunk per offence row.
-- Later: International Court of Appeal decisions, FastF1 (via `fastf1.ergast`). No OpenF1 in V1.
+- Race laps from Jolpica (`api.jolpi.ca/ergast`, free, Ergast-compatible; ~500 requests/hour):
+  `uv run undercut fetch-laps` after each race stores every finished race's lap-by-lap positions in
+  `race_laps` (`laps.py`), ~15 requests a race; `--refetch` redoes stored races. Jolpica race names
+  that differ from the FIA's go in `laps.EVENT_NAMES` (a mismatch logs a warning). Served by
+  `GET /race-positions?ref=` for race decisions only; its incident lap is the replay's lap, else a lap
+  the decision states ("on Lap 33").
+- Incident replays from OpenF1 (`api.openf1.org`, free for past sessions, **refuses every request while
+  any live session runs**, answers 404 for "no rows"): `uv run undercut fetch-replays [--event]` after a
+  race weekend (`replays.py`, ~1 h for a season at 2.5 s a request; re-runs continue). Each session's
+  race control "… INCIDENT INVOLVING CAR(S) … NOTED … (hh:mm:ss)" and "… DELETED - TRACK LIMITS AT TURN n
+  LAP n hh:mm:ss" messages are matched to decisions (same session, decision's car, within 10 min of its
+  incident Time, then title words, cars, turn, kind, time); 10 s before to 6 s after of positions and car
+  data per named car go in `replays` (JSONB), one lap per event in `track_outlines`. Many noted messages
+  (most up to Canada, a few later) have no `(hh:mm:ss)`: matched by when they were posted, then the whole decision minute
+  is fetched and zero is the two cars' closest point (`timing` `closest_approach`) or the minute's
+  middle for one car (`minute`). A deleted lap only matches a track-limits decision. Served by
+  `GET /replay?ref=`. Unmatched by design: multi-car tables, automatic speeding fines. Practice starts on
+  reconnaissance laps are in the Race/Sprint session's messages (`replays.SESSION_NAMES`).
+  `ingest-decisions` cascades to `replays`: run `fetch-replays` again after it.
+- Decisions have two `**Time**` fields: the header's (document issued) comes first in most, the
+  incident's (local, to the minute) in the "No / Driver … Session" block after it. Use the last one.
+- FastF1 3.10 needs an F1 TV login for any timing data (F1's feed returns 401 without one); not used.
+  Later: International Court of Appeal decisions.
 
 ## Parsing (see docs/parser-choice.md)
 - All PDFs are text-based; OCR off everywhere. Always parse via `undercut.parsing.pdf`
@@ -120,9 +142,9 @@ Open, non-commercial project meant for public use. No F1 logos.
   (same form as the Penalty Guidelines), Code articles → `ISC 12.4.1e`.
   `driver`, `car_number`, `team` come from the "No / Driver" and "Competitor" lines (single-
   driver decisions only; in multi-driver tables "Competitor" heads the table, so they stay NULL).
-  `uv run undercut ingest-decisions` replaces rows by source URL, which wipes embeddings and
-  extractions for those rows; then run `uv run undercut embed` and `uv run undercut extract`
-  (each only processes rows still NULL).
+  `uv run undercut ingest-decisions` replaces rows by source URL, which wipes embeddings,
+  extractions and replays for those rows; then run `uv run undercut embed`, `uv run undercut extract`
+  and `uv run undercut fetch-replays` (each only processes rows still missing).
 
 ## LLM extraction (`decisions/extract.py`)
 - OpenAI `gpt-5.4-mini` via LangChain structured output fills `offence_type`, `penalty_type`,
@@ -172,7 +194,7 @@ Open, non-commercial project meant for public use. No F1 logos.
   docker exec -i undercut-redis-1 redis-cli del` (or bump `v1` in `_cache_key`).
 - Redis is only touched through the typed helpers in `db.py` (`cache_get`, `cache_set`, `count_hit`, `add_amount`).
 - Layout: `server/main.py` creates the app and includes one router per resource from `server/routes/`
-  (`health.py`, `search.py`, `ask.py`); request/response models in `server/schemas.py`; Redis-backed `server/answer_cache.py`,
+  (`health.py`, `search.py`, `ask.py`, `race_positions.py`, `replay.py`); request/response models in `server/schemas.py`; Redis-backed `server/answer_cache.py`,
   `server/rate_limit.py` and `server/spend_cap.py`. Routes only translate HTTP to `undercut.search` /
   `undercut.answer` calls; logic stays out of them. A new endpoint = a new router module (or a
   route in the matching one), its models in `schemas.py`, a test, and its `docs/api/` page.

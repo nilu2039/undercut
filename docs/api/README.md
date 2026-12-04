@@ -8,14 +8,14 @@ every fact points at a real decision or article.
 | Metadata | Value |
 | --- | --- |
 | Last updated | 2026-12-04 |
-| Scope | Current implementation: health, search, ask |
+| Scope | Current implementation: health, search, ask, race positions, replay |
 | API version | No version prefix; FastAPI app version `0.1.0` |
 
 Undercut is a non-commercial project, not affiliated with Formula 1 or the FIA.
 
 ## Endpoints
 
-Paths are mounted directly, without prefixes. Start the server from `api/` with
+Paths are mounted directly, without prefixes. Start the server from `backend/` with
 `uv run undercut serve`; the default base URL is `http://127.0.0.1:8000` (`--port` changes
 the port, `--reload` restarts on code changes). Postgres and Redis must be running
 (`docker compose up -d` at the repo root) and `OPENAI_API_KEY` must be set in the repo-root `.env`.
@@ -25,6 +25,8 @@ the port, `--reload` restarts on code changes). Postgres and Redis must be runni
 | GET | [/health](health/get-health.md) | Probe Postgres and Redis | No |
 | GET | [/search](search/search-documents.md) | Rank documents for a query, no generated answer | 1 embedding, except `mode=keyword` |
 | POST | [/ask](ask/ask-question.md) | Answer a question with cited decisions and articles | 1 embedding + 2 chat calls; none when cached |
+| GET | [/race-positions](race-positions/get-race-positions.md) | Lap-by-lap positions in a decision's race, with the incident lap | No |
+| GET | [/replay](replay/get-replay.md) | Positions and telemetry of the cars around a decision's incident | No |
 
 FastAPI also serves generated interactive docs at `/docs` and the OpenAPI schema at
 `/openapi.json`. This reference is the human-written contract; the generated schema has no
@@ -117,6 +119,8 @@ Endpoint-specific errors are on each page.
 
 ## Data behaviour and privacy
 
+- `/race-positions` and `/replay` serve data downloaded beforehand from Jolpica and OpenF1
+  (community APIs; OpenF1's comes from F1's timing feed). No request reaches them at query time.
 - Answers come only from documents in the local database: 2026 stewards' decisions scraped from
   fia.com, the 2026 regulations (Sections A–F) and the two stewards' guideline documents. Events
   not yet scraped (for example a race after the last scrape) are unknown to the API, and
@@ -136,9 +140,12 @@ Endpoint-specific errors are on each page.
 2. Send the user's question to [/ask](ask/ask-question.md). Render `answer`, turning each
    inline `[ref]` into a link: decision refs to the matching `cited_decisions[].url` (the FIA
    PDF), article refs as labels.
-3. For a "show me the sources" view, or when an answer is thin, call
+3. For each cited decision, call [/replay](replay/get-replay.md) and
+   [/race-positions](race-positions/get-race-positions.md); show a replay or position chart for each
+   that returns `200`.
+4. For a "show me the sources" view, or when an answer is thin, call
    [/search](search/search-documents.md) with the same text to list the ranked documents.
-4. Handle `429` and `503` by telling the user to wait (an hour, or until midnight UTC for the
+5. Handle `429` and `503` by telling the user to wait (an hour, or until midnight UTC for the
    daily budget); cached repeats of earlier questions still work.
 
 ## Evidence
@@ -156,6 +163,8 @@ were checked against the running app on 2026-11-30; the 503s on 2026-12-04.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | New endpoint: [/replay](replay/get-replay.md) (OpenF1 incident replays). |
+| 2026-12-04 | New endpoint: [/race-positions](race-positions/get-race-positions.md) (Jolpica lap data). |
 | 2026-12-04 | CORS for the origins in `CORS_ORIGINS` (the `web/` app). |
 | 2026-12-04 | Evidence links point to `backend/` (folder renamed from `api/`). |
 | 2026-12-04 | ask: daily spend cap (503); Redis down now refuses new questions. |
