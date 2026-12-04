@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AskPanel } from "@/components/ask-panel";
+import { LogoMark } from "@/components/logo-mark";
 
 /** `?q=` from a shared link; the first one if repeated. */
 async function sharedQuestion(searchParams: PageProps<"/">["searchParams"]): Promise<string | undefined> {
@@ -85,8 +86,11 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <div className="kerb" aria-hidden />
       <main className="mx-auto max-w-[760px] px-5 pt-10 pb-12 lg:has-data-split:max-w-[1600px] lg:has-data-split:px-8">
         <header className="flex items-center justify-between font-mono text-xs tracking-widest text-muted-foreground uppercase">
-          <span className="font-display text-2xl font-extrabold tracking-normal text-foreground normal-case italic">
-            Under<span className="text-primary">cut</span>
+          <span className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-normal text-foreground normal-case italic">
+            <LogoMark size={28} className="ring-1 ring-border rounded-[7px]" />
+            <span>
+              Under<span className="text-primary">cut</span>
+            </span>
           </span>
           <span className="flex items-center gap-2">
             <span className="size-2 animate-pulse rounded-full bg-[var(--green)]" aria-hidden />

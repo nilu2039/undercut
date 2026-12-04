@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { LogoMark } from "@/components/logo-mark";
 import { connection, type NextRequest } from "next/server";
 
 /** Link-preview card (1200×630) for X and others: the shared question, or the tagline with none. */
@@ -11,8 +12,11 @@ export async function GET(request: NextRequest) {
         <div style={{ height: 14, display: "flex",
           backgroundImage: "repeating-linear-gradient(-45deg, #ff2d2d 0 22px, #f5f5f5 22px 44px)" }} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 72px 64px" }}>
-          <div style={{ display: "flex", fontSize: 40, fontWeight: 800, fontStyle: "italic" }}>
-            <span>Under</span><span style={{ color: "#ff2d2d" }}>cut</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 40, fontWeight: 800, fontStyle: "italic" }}>
+            <LogoMark size={56} />
+            <div style={{ display: "flex" }}>
+              <span>Under</span><span style={{ color: "#ff2d2d" }}>cut</span>
+            </div>
           </div>
           <div style={{ display: "flex", fontSize: q && q.length > 90 ? 52 : 64, lineHeight: 1.15, fontWeight: 700 }}>
             {q ? `“${q}”` : "Was that a penalty?"}
