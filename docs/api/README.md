@@ -140,12 +140,12 @@ Endpoint-specific errors are on each page.
 
 ## Evidence
 
-The reference is grounded in the [app wiring](../../api/src/undercut/server/main.py),
-[routes](../../api/src/undercut/server/routes/), [request/response models](../../api/src/undercut/server/schemas.py),
-[answer cache](../../api/src/undercut/server/answer_cache.py), [rate limit](../../api/src/undercut/server/rate_limit.py),
-[spend cap](../../api/src/undercut/server/spend_cap.py),
-[search](../../api/src/undercut/search.py), [answer pipeline](../../api/src/undercut/answer.py) and
-[settings](../../api/src/undercut/config.py). [API tests](../../api/tests/test_api.py) cover caching,
+The reference is grounded in the [app wiring](../../backend/src/undercut/server/main.py),
+[routes](../../backend/src/undercut/server/routes/), [request/response models](../../backend/src/undercut/server/schemas.py),
+[answer cache](../../backend/src/undercut/server/answer_cache.py), [rate limit](../../backend/src/undercut/server/rate_limit.py),
+[spend cap](../../backend/src/undercut/server/spend_cap.py),
+[search](../../backend/src/undercut/search.py), [answer pipeline](../../backend/src/undercut/answer.py) and
+[settings](../../backend/src/undercut/config.py). [API tests](../../backend/tests/test_api.py) cover caching,
 rate limiting, the spend cap, validation and Redis outages with fakes. Error shapes and edge cases on these pages
 were checked against the running app on 2026-11-30; the 503s on 2026-12-04.
 
@@ -153,6 +153,7 @@ were checked against the running app on 2026-11-30; the 503s on 2026-12-04.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Evidence links point to `backend/` (folder renamed from `api/`). |
 | 2026-12-04 | ask: daily spend cap (503); Redis down now refuses new questions. |
 | 2026-12-04 | ask: answer model is now `gpt-5.4` (`ANSWER_MODEL`). |
 | 2026-11-30 | Created the API reference (health, search, ask) from the implementation and live checks; replaces the single-page `docs/api.md`. |

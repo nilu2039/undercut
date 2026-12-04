@@ -134,10 +134,10 @@ says so and cites nothing; this is a 200, not an error.
 ## Related endpoints and evidence
 
 - [Search](../search/search-documents.md) shows the ranked documents behind an answer.
-- Implementation: [ask route](../../../api/src/undercut/server/routes/ask.py),
-  [answer pipeline](../../../api/src/undercut/answer.py), [cache](../../../api/src/undercut/server/answer_cache.py),
-  [rate limit](../../../api/src/undercut/server/rate_limit.py), [spend cap](../../../api/src/undercut/server/spend_cap.py), [LLM extraction](../../../api/src/undercut/decisions/extract.py).
-- Verification: [API tests](../../../api/tests/test_api.py), [answer tests](../../../api/tests/test_answer.py);
+- Implementation: [ask route](../../../backend/src/undercut/server/routes/ask.py),
+  [answer pipeline](../../../backend/src/undercut/answer.py), [cache](../../../backend/src/undercut/server/answer_cache.py),
+  [rate limit](../../../backend/src/undercut/server/rate_limit.py), [spend cap](../../../backend/src/undercut/server/spend_cap.py), [LLM extraction](../../../backend/src/undercut/decisions/extract.py).
+- Verification: [API tests](../../../backend/tests/test_api.py), [answer tests](../../../backend/tests/test_answer.py);
   answer quality is measured by `uv run undercut eval-answers` (40 golden questions; last run
   0.80 of expected points covered).
 
@@ -145,6 +145,7 @@ says so and cites nothing; this is a 200, not an error.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Evidence links point to `backend/` (folder renamed from `api/`). |
 | 2026-12-04 | Daily spend cap (503 when reached); Redis down now refuses new questions instead of answering without limits. |
 | 2026-12-04 | Answers now come from `gpt-5.4` (setting `ANSWER_MODEL`); latency and cost updated. |
 | 2026-11-30 | Documented ask, its caching and rate limit, the answer pipeline and its limits. |

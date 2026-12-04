@@ -11,7 +11,7 @@ document numbers and regulation articles.
 ## Layout
 
 ```
-api/        Python package `undercut`: ingestion pipelines, database, FastAPI app
+backend/    Python package `undercut`: ingestion pipelines, database, FastAPI app
 web/        Front end (later)
 docs/       Design decisions (e.g. parser-choice.md)
 docker-compose.yml   Postgres + pgvector, Redis
@@ -22,13 +22,13 @@ docker-compose.yml   Postgres + pgvector, Redis
 ```bash
 cp .env.example .env
 docker compose up -d --wait
-cd api
+cd backend
 uv sync
 uv run alembic upgrade head
 ```
 
-Regulation and guideline PDFs go in `api/data/raw/regulations/<season>/` and
-`api/data/raw/guidelines/` (not committed).
+Regulation and guideline PDFs go in `backend/data/raw/regulations/<season>/` and
+`backend/data/raw/guidelines/` (not committed).
 
 ## Commands
 

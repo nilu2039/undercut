@@ -6,7 +6,7 @@ sources or to explore.
 
 | Metadata | Value |
 | --- | --- |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-04 |
 | Availability | All environments |
 
 ## Endpoint and access
@@ -106,13 +106,14 @@ An empty array means nothing matched (possible in `keyword` mode for unusual wor
 ## Related endpoints and evidence
 
 - [Ask](../ask/ask-question.md) uses this search (`hybrid`, top 12) as one of its inputs.
-- Implementation: [search route](../../../api/src/undercut/server/routes/search.py),
-  [search](../../../api/src/undercut/search.py), [embeddings](../../../api/src/undercut/embeddings.py).
-- Verification: [API tests](../../../api/tests/test_api.py), [fusion tests](../../../api/tests/test_search.py);
+- Implementation: [search route](../../../backend/src/undercut/server/routes/search.py),
+  [search](../../../backend/src/undercut/search.py), [embeddings](../../../backend/src/undercut/embeddings.py).
+- Verification: [API tests](../../../backend/tests/test_api.py), [fusion tests](../../../backend/tests/test_search.py);
   retrieval quality is measured by `uv run undercut eval` (40 golden questions).
 
 ## Changelog
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Evidence links point to `backend/` (folder renamed from `api/`). |
 | 2026-11-30 | Documented keyword, vector and hybrid search, scores and validation. |

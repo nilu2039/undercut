@@ -9,13 +9,13 @@ Open, non-commercial project meant for public use. No F1 logos.
   (trademarks); fine in descriptions.
 
 ## Layout
-- `api/` — all Python work (uv project, Python 3.12 pinned). Package in `api/src/undercut/`.
+- `backend/` — all Python work (uv project, Python 3.12 pinned). Package in `backend/src/undercut/`.
 - `web/` — front end, later. Leave it alone for now.
 - `docs/` — `api/` (HTTP API reference, one page per endpoint; keep in sync with `undercut/server/`),
   `parser-choice.md`.
 - `docker-compose.yml` (repo root) — `pgvector/pgvector:pg17` + `redis:7`. `.env` at repo root
   is read by both compose and the app. Local Redis is on 6380 (6379 is taken by another project).
-- `api/data/raw/` (gitignored): `regulations/2026/`, `guidelines/`, `decisions/<season>/<event>/`
+- `backend/data/raw/` (gitignored): `regulations/2026/`, `guidelines/`, `decisions/<season>/<event>/`
   plus `decisions/manifest.jsonl`. Originals of regs/guidelines live in
   `~/Documents/f1-project-data`. `decisions/` holds decisions only (plus 2 Miami Technical
   Delegate reports kept so the scraper doesn't refetch them); the non-decision PDFs from an
@@ -23,12 +23,12 @@ Open, non-commercial project meant for public use. No F1 logos.
   manifest lines. Ingest opens every file in the manifest, so remove a file and its line together.
 
 ## Stack
-- FastAPI, SQLAlchemy 2.0 + Alembic (`api/migrations`), Postgres + pgvector, Postgres FTS
+- FastAPI, SQLAlchemy 2.0 + Alembic (`backend/migrations`), Postgres + pgvector, Postgres FTS
   (generated `tsv` columns + GIN), Redis (caching / jobs later).
 - LangChain for LLM structured output, later LangGraph. **Hand-written, not
   delegated to LangChain** (so the core logic stays transparent and testable): article
   chunker, decisions schema + SQL, keyword/vector/hybrid search, eval harness.
-- Schema lives in `api/src/undercut/models.py`; migrations mirror it. **Queries use SQLAlchemy
+- Schema lives in `backend/src/undercut/models.py`; migrations mirror it. **Queries use SQLAlchemy
   (`select()`, `update()`, ORM bulk update by id) over the models, not raw SQL**, so pyright checks
   column names. The only raw `text()` SQL is the two ranking queries in `search.py` (FTS, pgvector,
   UNION), kept as SQL for readability with a comment saying so; follow that pattern only when
@@ -57,17 +57,17 @@ Open, non-commercial project meant for public use. No F1 logos.
 - Both tables have a generated `ref` column: decisions `2026/Las Vegas Grand Prix/64` (unique),
   regulation chunks `B1.6.3a` / `PG.42` / `DSG.L` (one per issue). Query by `ref`; never rebuild it
   from season/event/doc_number or section/article.
-- Golden set: `api/evals/golden-set.jsonl`, one JSON object per line (id, question, type,
+- Golden set: `backend/evals/golden-set.jsonl`, one JSON object per line (id, question, type,
   expected_docs, expected_articles, answer_points, notes). The user verifies questions by hand.
 - `uv run undercut eval [--mode keyword|vector|hybrid] [--k 10]`: doc recall@k, article
   recall@k (lenient: any hit citing the article counts) and MRR. Answer quality is not scored
   yet. Re-run after any search, parsing or index change and quote the numbers.
 
-## Checks (run from `api/`; all must pass before committing)
+## Checks (run from `backend/`; all must pass before committing)
 - `uv run ruff check src tests` and `uv run ruff format src tests`. Line length 112; tests are
   exempt from E501 (fixture HTML/text lines); `Depends`/`typer.Option` defaults allowed (B008).
 - `uv run pyright` — **strict mode**, same engine as the editor's Pylance. Must report 0 errors.
-- `uv run pytest -q -p no:warnings` — real-PDF tests skip when `api/data/raw` is missing.
+- `uv run pytest -q -p no:warnings` — real-PDF tests skip when `backend/data/raw` is missing.
 - `uv run alembic check` after model changes (no drift between models and migrations).
 
 ## Typing rules (pyright strict)
@@ -129,7 +129,7 @@ Open, non-commercial project meant for public use. No F1 logos.
 - `apply_title_rules` overrides the model where the prompt wasn't enough: a title containing
   "practice start" is always `start_procedure` (the text cites Race Director instructions).
 - `uv run undercut eval-extraction` re-extracts the 32 hand labels in
-  `api/evals/extraction-labels.jsonl` and scores each field (`penalty_value` is checked by eye).
+  `backend/evals/extraction-labels.jsonl` and scores each field (`penalty_value` is checked by eye).
   Last run: 31/32 rows exact. The model varies slightly between runs on borderline cases (formal
   warning vs reprimand, Russell's Canada "Unsafe act" vs misconduct): ~1 in 30 flips per run.
 - After changing the prompt or categories, clear the five columns and re-extract all decisions

@@ -71,12 +71,13 @@ interval or `Retry-After`.
 ## Related endpoints and evidence
 
 - [Ask](../ask/ask-question.md) exercises the full pipeline, including OpenAI.
-- Implementation: [health route](../../../api/src/undercut/server/routes/health.py),
-  [database helpers](../../../api/src/undercut/db.py).
+- Implementation: [health route](../../../backend/src/undercut/server/routes/health.py),
+  [database helpers](../../../backend/src/undercut/db.py).
 
 ## Changelog
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Evidence links point to `backend/` (folder renamed from `api/`). |
 | 2026-12-04 | A Redis outage now stops `/ask` too. |
 | 2026-11-30 | Documented the health probe, its failure shape and limitations. |

@@ -7,9 +7,9 @@ __pycache__/
 .DS_Store
 
 # Data: raw PDFs and derived outputs stay local
-api/data/raw/
-api/data/interim/
-api/data/parser_comparison/
+backend/data/raw/
+backend/data/interim/
+backend/data/parser_comparison/
 
 # Obsidian vault settings (docs/ opened as a vault)
 .obsidian/
