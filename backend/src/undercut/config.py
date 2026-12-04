@@ -21,6 +21,8 @@ class Settings(BaseSettings):
 
     # API (undercut.server): /ask answers are cached and rate-limited per client IP in Redis.
     ask_cache_ttl_seconds: int = 24 * 3600
+    # token bucket per IP: up to ask_burst new questions at once, refilled at ask_limit_per_hour
+    ask_burst: int = 5
     ask_limit_per_hour: int = 30
     # all clients together: model spend on new /ask answers per UTC day (about 2 cents a question on gpt-5.4)
     ask_daily_spend_cap_usd: float = 2.0

@@ -35,7 +35,7 @@ def get_session() -> Iterator[Session]:
         yield session
 
 
-# --- Redis: answer cache and rate-limit counters (typed wrappers; redis-py is read via Any) ----
+# --- Redis: answer cache and rate-limit buckets (typed wrappers; redis-py is read via Any) ----
 
 
 @lru_cache
@@ -53,13 +53,25 @@ def cache_set(key: str, value: str, ttl_seconds: int) -> None:
     _redis().set(key, value, ex=ttl_seconds)
 
 
-def count_hit(key: str, window_seconds: int) -> int:
-    """Increment a fixed-window counter; the key expires with the window. Returns the new count."""
-    pipe: Any = _redis().pipeline()
-    pipe.incr(key)
-    pipe.expire(key, window_seconds, nx=True)
-    count: Any = pipe.execute()[0]
-    return int(count)
+# One step in Redis so the API's workers can't both take the last token. Redis's own clock, so workers agree.
+_TAKE_TOKEN = """
+local capacity, rate = tonumber(ARGV[1]), tonumber(ARGV[2])
+local t = redis.call('TIME')
+local now = tonumber(t[1]) + tonumber(t[2]) / 1e6
+local v = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+local tokens = math.min(capacity, (tonumber(v[1]) or capacity) + (now - (tonumber(v[2]) or now)) * rate)
+local ok = 0
+if tokens >= 1 then tokens = tokens - 1; ok = 1 end
+redis.call('HSET', KEYS[1], 'tokens', tostring(tokens), 'ts', tostring(now))
+redis.call('EXPIRE', KEYS[1], math.ceil(capacity / rate))
+return ok
+"""
+
+
+def take_token(key: str, capacity: int, refill_per_second: float) -> bool:
+    """Token bucket: take one token if there is one. A new or expired key starts full."""
+    ok: Any = _redis().eval(_TAKE_TOKEN, 1, key, capacity, refill_per_second)
+    return bool(ok)
 
 
 def add_amount(key: str, amount: float, ttl_seconds: int) -> float:

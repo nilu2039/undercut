@@ -207,7 +207,8 @@ Open, non-commercial project meant for public use. No F1 logos.
 - `GET /health`, `GET /search?q=&k=&mode=` (hits only), `POST /ask {"question"}` → answer,
   `cited_decisions` (ref, title, FIA PDF url), `cited_articles`, `cached`.
 - `/ask` answers are cached in Redis for a day (`ask:v1:<sha256 of the lower-cased question>`) and
-  limited to `ASK_LIMIT_PER_HOUR` (30) uncached questions per client IP per hour (429 after).
+  limited per client IP by a token bucket (`db.take_token`, one Lua script in Redis): `ASK_BURST` (5) uncached
+  questions at once, refilled at `ASK_LIMIT_PER_HOUR` (30, one every 2 min); 429 when empty.
   `server/spend_cap.py`: the model cost of each uncached answer (LangChain usage metadata priced with
   `answer.PRICES`) adds to `ask-spend:<UTC date>` in Redis; at `ASK_DAILY_SPEND_CAP_USD` ($2) /ask
   returns 503 until midnight UTC. Redis down: cache and rate limit fail open, the spend cap fails closed
@@ -215,13 +216,14 @@ Open, non-commercial project meant for public use. No F1 logos.
 - **After re-ingest, re-embed or re-extract, clear the answer cache**, or old answers are served
   for up to a day: `docker exec undercut-redis-1 redis-cli --scan --pattern 'ask:*' | xargs -r
   docker exec -i undercut-redis-1 redis-cli del` (or bump `v1` in `_cache_key`).
-- Redis is only touched through the typed helpers in `db.py` (`cache_get`, `cache_set`, `count_hit`, `add_amount`).
+- Redis is only touched through the typed helpers in `db.py` (`cache_get`, `cache_set`, `take_token`, `add_amount`).
 - Layout: `server/main.py` creates the app and includes one router per resource from `server/routes/`
   (`health.py`, `search.py`, `ask.py`, `race_positions.py`, `replay.py`); request/response models in `server/schemas.py`; Redis-backed `server/answer_cache.py`,
   `server/rate_limit.py` and `server/spend_cap.py`. Routes only translate HTTP to `undercut.search` /
   `undercut.answer` calls; logic stays out of them. A new endpoint = a new router module (or a
   route in the matching one), its models in `schemas.py`, a test, and its `docs/api/` page.
-- API tests (`tests/test_api.py`) replace Redis (`db.cache_get/cache_set/count_hit/add_amount`) and the model
+- API tests (`tests/test_api.py`) replace Redis (`db.cache_get/cache_set/take_token/add_amount`; `tests/test_rate_limit.py` runs the
+  bucket script against the local Redis) and the model
   (`answer.ask`) with fakes. `answer.ask` returns cited decisions with title and FIA URL already
   looked up, so routes need no database access. Modules call these through
   their module (`db.x`, `answer.ask`) so tests can patch them in one place.

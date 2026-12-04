@@ -27,9 +27,9 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     counts: dict[str, int] = {}
     CALLS.clear()
 
-    def count_hit(key: str, window_seconds: int) -> int:
+    def take_token(key: str, capacity: int, refill_per_second: float) -> bool:  # no refill within a test
         counts[key] = counts.get(key, 0) + 1
-        return counts[key]
+        return counts[key] <= capacity
 
     def ask(question: str, k: int = 12) -> Result:
         CALLS.append(question)
@@ -54,7 +54,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 
     monkeypatch.setattr(db, "cache_get", store.get)
     monkeypatch.setattr(db, "cache_set", cache_set)
-    monkeypatch.setattr(db, "count_hit", count_hit)
+    monkeypatch.setattr(db, "take_token", take_token)
     monkeypatch.setattr(db, "add_amount", add_amount)
     monkeypatch.setattr(answer, "ask", ask)
     yield TestClient(app)
@@ -79,7 +79,7 @@ def test_ask_answers_then_serves_from_cache(client: TestClient) -> None:
 
 
 def test_ask_rate_limit(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(get_settings(), "ask_limit_per_hour", 2)
+    monkeypatch.setattr(get_settings(), "ask_burst", 2)
     codes = [client.post("/ask", json={"question": f"question number {i}"}).status_code for i in range(3)]
     assert codes == [200, 200, 429]
 
@@ -102,7 +102,7 @@ def test_ask_refuses_when_redis_is_down(client: TestClient, monkeypatch: pytest.
     def down(*args: Any) -> Any:
         raise ConnectionError("redis down")
 
-    for name in ("cache_get", "cache_set", "count_hit", "add_amount"):
+    for name in ("cache_get", "cache_set", "take_token", "add_amount"):
         monkeypatch.setattr(db, name, down)
     res = client.post("/ask", json={"question": "What did Hadjar get in Vegas?"})
     assert res.status_code == 503 and CALLS == []  # the spend cap can't be checked, so no model call

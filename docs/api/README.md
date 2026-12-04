@@ -7,7 +7,7 @@ every fact points at a real decision or article.
 
 | Metadata | Value |
 | --- | --- |
-| Last updated | 2026-12-04 |
+| Last updated | 2026-12-05 |
 | Scope | Current implementation: health, search, ask, race positions, replay |
 | Base URL | Live: `https://undercut-api.nilanjan.xyz`; local: `http://127.0.0.1:8000` |
 | API version | No version prefix; FastAPI app version `0.1.0` |
@@ -105,7 +105,7 @@ Validation and routing errors use FastAPI's default JSON shape, with a `detail` 
 | 422 | `{"detail": [ … ]}` as above | A missing, too short/long or wrongly typed field; a missing, non-object or malformed JSON body (`type: "json_invalid"` for malformed JSON). Fix the listed fields. |
 | 404 | `{"detail": "Not Found"}` | Unknown path. Check the path. |
 | 405 | `{"detail": "Method Not Allowed"}` | Known path, wrong method, including `HEAD`. |
-| 429 | `{"detail": "limit of 30 new questions per hour reached"}` | `/ask` only: hourly limit of uncached questions reached. Wait for the next hour or ask a cached question. |
+| 429 | `{"detail": "limit reached: 5 new questions at once, then 30 per hour; try again in a few minutes"}` | `/ask` only: this IP used its burst of uncached questions (5, refilled at 30 an hour). Wait a few minutes or ask a cached question. |
 | 503 | `{"detail": "…"}` | `/ask` only: today's spend cap is reached, or Redis is down so it can't be checked. See [ask errors](ask/ask-question.md#error-responses). |
 | 500 | Plain text `Internal Server Error` (`text/plain`) | Database, Redis (for `/health`), OpenAI or an unexpected failure. Details are withheld. Retry later; the endpoints write nothing permanent, so retries are safe. |
 
@@ -119,8 +119,10 @@ Endpoint-specific errors are on each page.
   down even though `/search` keeps working without Redis.
 - **Redis outages are handled differently per step:** the `/ask` cache and rate limit fail open
   (skipped), but the spend cap fails closed, so `/ask` returns 503 until Redis is back.
-- **The rate limit uses the connecting IP.** Behind a reverse proxy every caller shares the
-  proxy's IP and therefore one limit; `X-Forwarded-For` is not read.
+- **The rate limit uses the client IP uvicorn reports.** The Docker image runs uvicorn with
+  `--proxy-headers`, so behind Caddy it is the caller's IP from `X-Forwarded-For`. `uv run undercut serve`
+  has no proxy in front and uses the connecting IP. Callers behind one shared IP (an office, a campus)
+  share one limit.
 
 ## Data behaviour and privacy
 
@@ -150,7 +152,7 @@ Endpoint-specific errors are on each page.
    that returns `200`.
 4. For a "show me the sources" view, or when an answer is thin, call
    [/search](search/search-documents.md) with the same text to list the ranked documents.
-5. Handle `429` and `503` by telling the user to wait (an hour, or until midnight UTC for the
+5. Handle `429` and `503` by telling the user to wait (a few minutes, or until midnight UTC for the
    daily budget); cached repeats of earlier questions still work.
 
 ## Evidence
@@ -168,6 +170,7 @@ were checked against the running app on 2026-11-30; the 503s on 2026-12-04.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-05 | ask: rate limit is now a token bucket (5 at once, refilled at 30 an hour); new 429 message. |
 | 2026-12-04 | Live base URL `https://undercut-api.nilanjan.xyz`; its CORS origin and proxy setup. |
 | 2026-12-04 | New endpoint: [/replay](replay/get-replay.md) (OpenF1 incident replays). |
 | 2026-12-04 | New endpoint: [/race-positions](race-positions/get-race-positions.md) (Jolpica lap data). |

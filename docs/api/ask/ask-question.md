@@ -6,7 +6,7 @@ decision comes with a link to the FIA PDF.
 
 | Metadata | Value |
 | --- | --- |
-| Last updated | 2026-12-04 |
+| Last updated | 2026-12-05 |
 | Availability | All environments |
 
 ## Endpoint and access
@@ -74,18 +74,20 @@ says so and cites nothing; this is a 200, not an error.
 | --- | --- | --- | --- |
 | 422 | [Validation error](../README.md#shared-errors), `loc: ["body", "question"]` | `question` missing, shorter than 3 or longer than 500 characters. | Fix the question. |
 | 422 | Validation error, `loc: ["body"]` | Missing body, a non-object body, or malformed JSON (`type: "json_invalid"`). | Send `{"question": "…"}` as JSON. |
-| 429 | `{"detail": "limit of 30 new questions per hour reached"}` | This client IP asked more than `ASK_LIMIT_PER_HOUR` uncached questions in the current clock hour. | Wait for the next hour; cached questions still work. |
+| 429 | `{"detail": "limit reached: 5 new questions at once, then 30 per hour; try again in a few minutes"}` | This client IP has used its burst of `ASK_BURST` uncached questions and they have not refilled yet (one comes back every 3600 / `ASK_LIMIT_PER_HOUR` seconds, 2 minutes by default). | Wait a few minutes; cached questions still work. |
 | 503 | `{"detail": "today's budget for new answers is used up; try again after midnight UTC"}` | Model spend on uncached answers today (all clients together) reached `ASK_DAILY_SPEND_CAP_USD`. | Try again after midnight UTC; cached questions still work. |
 | 503 | `{"detail": "new answers are unavailable right now; try again later"}` | Redis is down, so the spend cap can't be checked. | Retry later. |
-| 500 | Plain text `Internal Server Error` | OpenAI failed (for example no `OPENAI_API_KEY`), or the database is down. | Retry later. Nothing is cached, but the attempt counts towards the hourly limit and any model calls already made count towards the daily spend. |
+| 500 | Plain text `Internal Server Error` | OpenAI failed (for example no `OPENAI_API_KEY`), or the database is down. | Retry later. Nothing is cached, but the attempt uses up a rate-limit token and any model calls already made count towards the daily spend. |
 
 ## Rate limit, spend cap and caching
 
 - **Cache first:** the question is lower-cased and its whitespace collapsed, then hashed; a
   cached answer for the same text is returned immediately with `cached: true`. Cached answers
   do not count towards the rate limit or the spend cap. Entries live for `ASK_CACHE_TTL_SECONDS` (24 hours).
-- **Then the limit:** each uncached question counts against a fixed window per client IP and
-  clock hour (`ASK_LIMIT_PER_HOUR`, default 30). The attempt counts even if answering then fails.
+- **Then the limit:** a token bucket per client IP. Each uncached question takes a token; a
+  client starts with `ASK_BURST` (default 5) and gets them back at `ASK_LIMIT_PER_HOUR` (default 30,
+  so one every 2 minutes), never holding more than `ASK_BURST`. So 5 questions at once, then about
+  30 an hour. The attempt counts even if answering then fails.
 - **Then the spend cap:** the model cost of every uncached answer (tokens from the usage OpenAI
   reports, priced per model; a model with no price is charged at the dearest one) is added to a
   total per UTC day, shared by all clients. Once the total reaches `ASK_DAILY_SPEND_CAP_USD`
@@ -145,6 +147,7 @@ says so and cites nothing; this is a 200, not an error.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-05 | Rate limit is now a token bucket: 5 new questions at once (`ASK_BURST`), refilled at 30 an hour; new 429 message. |
 | 2026-12-04 | Evidence links point to `backend/` (folder renamed from `api/`). |
 | 2026-12-04 | Daily spend cap (503 when reached); Redis down now refuses new questions instead of answering without limits. |
 | 2026-12-04 | Answers now come from `gpt-5.4` (setting `ANSWER_MODEL`); latency and cost updated. |
