@@ -1,0 +1,64 @@
+# Production on the VPS: `docker compose -f compose.prod.yaml up -d --build`.
+# No published ports: the shared Caddy (~/proxy on the VPS) reaches `undercut-api:8000` over the `web` network.
+name: undercut
+
+services:
+  api:
+    build: ./backend
+    init: true
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://undercut:${POSTGRES_PASSWORD:?}@postgres:5432/undercut
+      REDIS_URL: redis://redis:6379/0
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    networks:
+      default:
+      web:
+        aliases: [undercut-api]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).close()"]
+      interval: 30s
+      start_period: 20s
+    logging: {driver: local, options: {max-size: 10m, max-file: "3"}}
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: undercut
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: undercut
+    volumes: [pgdata:/var/lib/postgresql/data]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U undercut -d undercut"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-lru"]
+    volumes: [redisdata:/data]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+networks:
+  web:
+    external: true
+
+volumes:
+  pgdata:
+  redisdata:
