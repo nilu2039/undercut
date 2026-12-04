@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { RacePositions } from "@/lib/types";
+import type { RacePositions } from "@/lib/schemas";
 
 // first three categorical slots: the only ones that stay distinct for every pair and colour-vision type
 const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];

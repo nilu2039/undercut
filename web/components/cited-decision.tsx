@@ -5,7 +5,7 @@ import { RaceChart } from "@/components/race-chart";
 import { ReplayPlayer } from "@/components/replay-player";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useByRef } from "@/hooks/use-by-ref";
-import type { CitedDecision as Decision, RacePositions, Replay } from "@/lib/types";
+import { racePositionsSchema, replaySchema, type CitedDecision as Decision } from "@/lib/schemas";
 
 function Toggle({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -21,8 +21,8 @@ function Toggle({ label, children }: { label: string; children: ReactNode }) {
 
 /** One cited decision with its incident replay and race-position chart, when the API has them. */
 export function CitedDecision({ decision: d }: { decision: Decision }) {
-  const replay = useByRef<Replay>("/replay", d.ref).data;
-  const chart = useByRef<RacePositions>("/race-positions", d.ref).data;
+  const replay = useByRef("/replay", d.ref, replaySchema).data;
+  const chart = useByRef("/race-positions", d.ref, racePositionsSchema).data;
   return (
     <li className="border-b border-line-soft py-2 last:border-b-0">
       {d.url ? <a className="font-medium" href={d.url} target="_blank" rel="noreferrer">{d.ref}</a> : d.ref}

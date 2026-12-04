@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { questionSchema } from "@/lib/schemas";
 
 const EXAMPLES = [
   "What penalties were given for driving unnecessarily slowly in 2026?",
@@ -12,11 +13,11 @@ const EXAMPLES = [
 
 export function AskForm({ pending, onAsk }: { pending: boolean; onAsk: (question: string) => void }) {
   const [question, setQuestion] = useState("");
-  const ready = question.trim().length >= 3;
+  const parsed = questionSchema.safeParse(question);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (ready && !pending) onAsk(question.trim());
+    if (parsed.success && !pending) onAsk(parsed.data);
   }
 
   return (
@@ -34,7 +35,7 @@ export function AskForm({ pending, onAsk }: { pending: boolean; onAsk: (question
           }}
           className="min-h-20 resize-y rounded-none border-0 bg-transparent p-1 text-base shadow-none placeholder:text-faint focus-visible:ring-0 md:text-base dark:bg-transparent"
         />
-        <Button type="submit" size="lg" className="justify-self-end rounded-lg text-base" disabled={pending || !ready}>
+        <Button type="submit" size="lg" className="justify-self-end rounded-lg text-base" disabled={pending || !parsed.success}>
           {pending ? "Searching decisions…" : "Ask"}
         </Button>
       </form>

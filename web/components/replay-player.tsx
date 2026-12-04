@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { Replay } from "@/lib/types";
+import type { Replay } from "@/lib/schemas";
 
 type Series = { t: number[] } & Record<string, number[]>;
 

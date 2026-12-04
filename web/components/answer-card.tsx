@@ -1,7 +1,7 @@
 import { CitedDecision } from "@/components/cited-decision";
 import { Badge } from "@/components/ui/badge";
 import { splitCitations } from "@/lib/cite";
-import type { AskResponse } from "@/lib/types";
+import type { AskResponse } from "@/lib/schemas";
 
 const chip = "mx-0.5 bg-accent align-[0.1em] font-sans text-muted-foreground";
 const heading = "mt-6 mb-2 border-t border-line-soft pt-5 text-sm font-medium text-muted-foreground";

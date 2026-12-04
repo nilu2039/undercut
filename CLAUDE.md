@@ -16,7 +16,9 @@ Open, non-commercial project meant for public use. No F1 logos.
   Data: Axios client in `lib/api.ts` (calls the API straight from the browser, not through a Next proxy,
   so the API's per-IP rate limit sees real client IPs; the API allows its origin via `CORS_ORIGINS`),
   React Query hooks in `hooks/` (`use-ask.ts` mutation, `use-by-ref.ts` for `/replay` and
-  `/race-positions`), response types in `lib/types.ts`. Components in `components/`; `app/page.tsx` is
+  `/race-positions`). Every API response is parsed with zod (`lib/schemas.ts`: schemas, types inferred
+  from them; keep in sync with `undercut/server/schemas.py`), and so is the question (3–500 chars). `lib/`
+  imports each other relatively with `.ts` so `node --test` can load them (no path aliases there). Components in `components/`; `app/page.tsx` is
   a server component around the client `ask-panel.tsx`. **File names are kebab-case** (`answer-card.tsx`,
   not `AnswerCard.tsx`). Add shadcn components with `npx shadcn@latest add <name>`.
   `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is baked in at build time.
