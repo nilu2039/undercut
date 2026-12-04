@@ -1,41 +1,28 @@
 @import "tailwindcss";
 
-/* Answer-engine look (DESIGN.md): teal-navy ink instead of black, hairline borders, one graphite action,
-   serif for what is read (title, answer), sans for what is operated. Components are shadcn/ui
-   (components/ui/), themed through the @theme mapping below; chart and replay styles are plain CSS. */
+/* Race-control look: a night-time timing screen. Near-black canvas with a faint telemetry grid, condensed
+   italic display type, monospace for refs and numbers, signal red for the one action, flag yellow for race
+   control, a red/white kerb stripe as the signature. Dark only. Components are shadcn/ui (components/ui/),
+   themed through the @theme mapping below; chart and replay styles are plain CSS. */
 :root {
-  --bg: #fbfbfb;
-  --card: #ffffff;
-  --subtle: #f3f3f3;
-  --chip: #ebebeb;
-  --fg: #0b2833;
-  --muted: #475d65;
-  --faint: #839297;
-  --line: #d7dbdd;
-  --line-soft: #eaeced;
-  --primary: #252525;
-  --on-primary: #fbfbfb;
-  --accent: #016a71;
-  --accent-tint: #dbeaea;
-  --danger: #a23544;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171b;
-    --card: #1c1f24;
-    --subtle: #22262b;
-    --chip: #2a2f35;
-    --fg: #e6edef;
-    --muted: #a3b2b7;
-    --faint: #7b898e;
-    --line: #353b41;
-    --line-soft: #2a2f35;
-    --primary: #e6edef;
-    --on-primary: #15171b;
-    --accent: #32b8c6;
-    --accent-tint: #173a3f;
-    --danger: #e0707e;
-  }
+  color-scheme: dark;
+  --bg: #08090b;
+  --card: #111317;
+  --subtle: #171a1f;
+  --chip: #1f2329;
+  --fg: #f2f3f5;
+  --muted: #9aa1ab;
+  --faint: #5d646e;
+  --line: #262a31;
+  --line-soft: #1b1e23;
+  --primary: #ff2d2d;
+  --on-primary: #ffffff;
+  --accent: #ff5a4f;
+  --accent-tint: #3a1414;
+  --flag: #ffd21f;
+  --green: #2bd97c;
+  --purple: #b26bff;
+  --danger: #ff6b6b;
 }
 /* shadcn's token names -> ours. Ours keep their names because the chart and replay CSS uses them
    (our --muted is text, shadcn's muted is a fill; our --accent is teal, shadcn's accent is a hover fill). */
@@ -62,26 +49,63 @@
   --color-line-soft: var(--line-soft);
   --color-link: var(--accent);
   --color-link-tint: var(--accent-tint);
+  --color-flag: var(--flag);
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-display: var(--font-barlow), var(--font-inter), sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 @layer base {
   * { border-color: var(--line); }
-  body { background: var(--bg); color: var(--fg); font: 16px/1.5 var(--font-inter), system-ui, sans-serif; }
+  body {
+    background: radial-gradient(1200px 500px at 50% -180px, rgb(255 45 45 / 0.16), transparent 70%), var(--bg);
+    color: var(--fg); font: 16px/1.5 var(--font-inter), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* telemetry grid, fading out from the top centre */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 100% 48px,
+      linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 48px 100%;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 100%);
+  }
+  ::selection { background: var(--primary); color: #fff; }
   a { color: var(--accent); text-underline-offset: 2px; }
   a:focus-visible, summary:focus-visible, input:focus-visible, [data-slot="collapsible-trigger"]:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
 }
 
-/* race-position chart: categorical slots 1-3 of the reference palette, light and dark steps */
-:root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --context: #cfd6d8; --grid: #e7eaeb; }
-@media (prefers-color-scheme: dark) {
-  :root { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --context: #3a4146; --grid: #2a2f35; }
+/* kerb stripe: the signature, at the top of the page and on the answer */
+.kerb { height: 6px; background: repeating-linear-gradient(-45deg, var(--primary) 0 14px, #f5f5f5 14px 28px); }
+
+/* start lights: five reds light one by one while the answer is on its way, then go out and repeat */
+.lights { display: flex; gap: 10px; }
+.lights span {
+  width: 22px; height: 22px; border-radius: 50%; background: #2a0c0c; box-shadow: inset 0 0 0 2px #3a1212;
+  animation: light 5s infinite;
 }
+.lights span:nth-child(2) { animation-delay: 0.6s; }
+.lights span:nth-child(3) { animation-delay: 1.2s; }
+.lights span:nth-child(4) { animation-delay: 1.8s; }
+.lights span:nth-child(5) { animation-delay: 2.4s; }
+@keyframes light {
+  0%, 100% { background: #2a0c0c; box-shadow: inset 0 0 0 2px #3a1212; }
+  4%, 70% { background: var(--primary); box-shadow: 0 0 18px 2px rgb(255 45 45 / 0.6); }
+  74% { background: #2a0c0c; box-shadow: inset 0 0 0 2px #3a1212; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .lights span { animation: none; background: var(--primary); }
+  .rise { animation: none; }
+}
+
+/* race-position chart and replay: three series that stay apart on a dark canvas */
+:root { --series-1: #38c6ff; --series-2: #ff8a1f; --series-3: #c77dff; --context: #2c3138; --grid: #1f2329; }
 .race-chart { margin: 12px 0 16px; }
-.race-chart figcaption { font-size: 0.875rem; font-weight: 600; }
+.race-chart figcaption { font: 600 0.8rem/1.5 var(--font-jetbrains), monospace; }
 .race-chart .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 6px 0; font-size: 0.8rem; color: var(--muted); }
 .race-chart .swatch { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .race-chart .plot { position: relative; }
@@ -90,7 +114,7 @@
 .race-chart .label { font-size: 11px; font-weight: 600; fill: var(--fg); }
 .race-chart .context-line { fill: none; stroke: var(--context); stroke-width: 1; }
 .race-chart .focus-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.race-chart .incident { fill: var(--grid); }
+.race-chart .incident { fill: rgb(255 210 31 / 0.12); }
 .race-chart .crosshair { stroke: var(--muted); stroke-width: 1; }
 .race-chart .dot { stroke: var(--card); stroke-width: 2; }
 .race-chart .tooltip {
@@ -104,15 +128,16 @@
 
 /* incident replay */
 .replay { margin: 12px 0 16px; }
-.replay figcaption { font-size: 0.85rem; font-weight: 600; }
-.replay figcaption .muted { font-weight: 400; }
+.replay figcaption { font: 600 0.8rem/1.5 var(--font-jetbrains), monospace; color: var(--flag); }
+.replay figcaption .muted { font: 400 0.8rem/1.5 var(--font-inter), sans-serif; color: var(--muted); }
 .replay .legend { display: flex; gap: 16px; list-style: none; padding: 0; margin: 6px 0; font-size: 0.8rem; color: var(--muted); }
 .replay .swatch { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .replay-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 640px) { .replay-grid { grid-template-columns: 1fr; } }
-.replay-map { width: 100%; aspect-ratio: 1; overflow: hidden; background: var(--subtle); border: 1px solid var(--line-soft); border-radius: 12px; }
+.replay-map { width: 100%; aspect-ratio: 1; overflow: hidden; background: radial-gradient(circle at 50% 40%, #15181d, #0a0b0d); border: 1px solid var(--line); border-radius: 12px; }
 .replay-map .track { fill: none; stroke: var(--context); stroke-linejoin: round; stroke-linecap: round; }
-.replay-map .trail { fill: none; opacity: 0.45; }
+.replay-map .trail { fill: none; opacity: 0.55; }
+.replay-map circle { filter: drop-shadow(0 0 6px currentColor); }
 .replay-map .car-label { fill: var(--fg); font-weight: 600; }
 .replay .speed { width: 100%; height: auto; display: block; }
 .replay .speed .grid { stroke: var(--grid); stroke-width: 1; }
@@ -120,11 +145,11 @@
 .replay .speed .speed-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .replay .speed .zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .replay .speed .playhead { stroke: var(--fg); stroke-width: 1; }
-.replay .readout { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.replay .readout { font-family: var(--font-jetbrains), monospace; width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .replay .readout th, .replay .readout td { text-align: left; padding: 2px 6px 2px 0; }
 .replay .bar { display: inline-block; width: 60px; height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; vertical-align: middle; }
-.replay .bar span { display: block; height: 100%; background: var(--muted); }
+.replay .bar span { display: block; height: 100%; background: var(--green); }
 .replay .controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .replay .controls input { flex: 1; accent-color: var(--primary); }
-.replay .time { font-variant-numeric: tabular-nums; font-size: 0.85rem; min-width: 4.5em; text-align: right; }
+.replay .time { font-family: var(--font-jetbrains), monospace; font-variant-numeric: tabular-nums; font-size: 0.85rem; min-width: 4.5em; text-align: right; }
 .replay .readout th { white-space: nowrap; }

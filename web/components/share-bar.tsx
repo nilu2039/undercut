@@ -16,12 +16,13 @@ export function ShareBar({ question }: { question: string }) {
   }
 
   return (
-    <div className="mt-6 flex gap-2 border-t border-line-soft pt-4">
-      <Button type="button" variant="outline" size="sm" onClick={copy}>
+    <div className="mt-8 flex flex-wrap items-center gap-2 border-t pt-5">
+      <span className="mr-auto font-mono text-xs tracking-widest text-faint uppercase">Disagree with the stewards? Share it</span>
+      <Button type="button" variant="outline" size="sm" className="rounded-full font-mono text-xs" onClick={copy}>
         {copied ? "Link copied" : "Copy link"}
       </Button>
-      <Button asChild variant="outline" size="sm">
-        <a href={post} target="_blank" rel="noreferrer">Post on X</a>
+      <Button asChild size="sm" className="rounded-full font-mono text-xs">
+        <a href={post} target="_blank" rel="noreferrer" className="text-white no-underline">Post on X</a>
       </Button>
     </div>
   );

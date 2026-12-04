@@ -22,10 +22,11 @@ export function LeadReplay({ decisions }: { decisions: CitedDecision[] }) {
   if (!replay) return null;
   const d = decisions[i];
   return (
-    <div className="mb-6 border-b border-line-soft pb-4">
-      <p className="text-sm font-medium text-muted-foreground">
-        The incident · {d.url ? <a href={d.url} target="_blank" rel="noreferrer">{d.ref}</a> : d.ref}
-        {d.title && <span className="font-normal"> · {d.title}</span>}
+    <div className="mb-8 rounded-xl border bg-background/60 p-4">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <span className="font-mono text-xs tracking-widest text-primary uppercase">● The incident</span>
+        {d.url ? <a className="font-mono text-xs text-muted-foreground" href={d.url} target="_blank" rel="noreferrer">{d.ref}</a> : d.ref}
+        {d.title && <span className="text-muted-foreground">{d.title}</span>}
       </p>
       <ReplayPlayer data={replay} />
     </div>

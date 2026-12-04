@@ -12,7 +12,11 @@ Open, non-commercial project meant for public use. No F1 logos.
 - `backend/` — all Python work (uv project, Python 3.12 pinned). Package in `backend/src/undercut/`.
 - `web/` — Next.js 16 front end (TypeScript, App Router). Tailwind v4 (via `@tailwindcss/turbopack`) +
   shadcn/ui (`components/ui/`, `components.json`), themed in `app/globals.css` by mapping shadcn's token
-  names onto the DESIGN.md colours (`@theme inline`); chart and replay styles stay plain CSS there.
+  names onto our colours (`@theme inline`); chart and replay styles stay plain CSS there. Look: a dark-only
+  "race control at night" timing screen (the comment at the top of `globals.css`): Barlow Condensed italic
+  for display, JetBrains Mono for labels, refs and numbers, Inter for reading; signal red for the action,
+  flag yellow for race control, a kerb stripe (`.kerb`), start lights while waiting. Generic motorsport
+  language only, no F1 marks. `web/DESIGN.md` (the earlier Perplexity-style reference) no longer applies.
   Data: Axios client in `lib/api.ts` (calls the API straight from the browser, not through a Next proxy,
   so the API's per-IP rate limit sees real client IPs; the API allows its origin via `CORS_ORIGINS`),
   React Query hooks in `hooks/` (`use-ask.ts` mutation, `use-by-ref.ts` for `/replay` and

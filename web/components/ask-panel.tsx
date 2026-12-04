@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { AnswerCard } from "@/components/answer-card";
 import { AskForm } from "@/components/ask-form";
+import { StartLights } from "@/components/start-lights";
 import { useAsk } from "@/hooks/use-ask";
 import { errorMessage } from "@/lib/api";
 import { questionSchema } from "@/lib/schemas";
@@ -28,13 +29,9 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
   return (
     <>
       <AskForm initialQuestion={initialQuestion} pending={ask.isPending} onAsk={onAsk} />
-      {ask.isPending && (
-        <p className="mt-6 text-sm text-muted-foreground" role="status">
-          Reading the decisions. This takes about 10 seconds.
-        </p>
-      )}
+      {ask.isPending && <StartLights />}
       {ask.isError && (
-        <p className="mt-6 rounded-xl border bg-card px-4 py-3 text-sm text-destructive" role="alert">
+        <p className="mt-8 rounded-xl border border-destructive/40 bg-card px-4 py-3 text-sm text-destructive" role="alert">
           {errorMessage(ask.error)}
         </p>
       )}

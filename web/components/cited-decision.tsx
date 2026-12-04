@@ -9,8 +9,8 @@ import { racePositionsSchema, replaySchema, type CitedDecision as Decision } fro
 
 function Toggle({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Collapsible className="mt-1.5">
-      <CollapsibleTrigger className="group cursor-pointer text-[0.8125rem] font-medium text-muted-foreground hover:text-foreground">
+    <Collapsible className="mt-2">
+      <CollapsibleTrigger className="group cursor-pointer font-mono text-xs tracking-wide text-muted-foreground uppercase hover:text-foreground">
         <span aria-hidden className="mr-1 inline-block transition-transform group-data-[state=open]:rotate-90">▸</span>
         {label}
       </CollapsibleTrigger>
@@ -24,11 +24,19 @@ export function CitedDecision({ decision: d }: { decision: Decision }) {
   const replay = useByRef("/replay", d.ref, replaySchema).data;
   const chart = useByRef("/race-positions", d.ref, racePositionsSchema).data;
   return (
-    <li className="border-b border-line-soft py-2 last:border-b-0">
-      {d.url ? <a className="font-medium" href={d.url} target="_blank" rel="noreferrer">{d.ref}</a> : d.ref}
-      {d.title && <span className="text-muted-foreground"> · {d.title}</span>}
-      {replay && <Toggle label="Replay the incident"><ReplayPlayer data={replay} /></Toggle>}
-      {chart && <Toggle label="Race positions"><RaceChart data={chart} /></Toggle>}
+    <li className="rounded-xl border bg-muted/60 px-4 py-3 text-sm transition hover:border-primary/40">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        {d.url ? (
+          <a className="font-mono text-[0.8rem] font-medium text-foreground no-underline hover:text-primary" href={d.url} target="_blank" rel="noreferrer">
+            {d.ref} ↗
+          </a>
+        ) : <span className="font-mono text-[0.8rem]">{d.ref}</span>}
+        {d.title && <span className="text-muted-foreground">{d.title}</span>}
+      </div>
+      <div className="flex flex-wrap gap-x-5">
+        {replay && <Toggle label="Replay"><ReplayPlayer data={replay} /></Toggle>}
+        {chart && <Toggle label="Race positions"><RaceChart data={chart} /></Toggle>}
+      </div>
     </li>
   );
 }
