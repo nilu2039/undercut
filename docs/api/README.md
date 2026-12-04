@@ -1,6 +1,6 @@
 # Undercut API reference
 
-**In plain words:** This reference covers the local HTTP API for searching 2026 FIA Formula 1
+**In plain words:** This reference covers the HTTP API for searching 2026 FIA Formula 1
 stewards' decisions, regulations and guidelines, and for asking questions that are answered
 with cited FIA documents. Search returns ranked documents; ask returns a written answer whose
 every fact points at a real decision or article.
@@ -9,14 +9,17 @@ every fact points at a real decision or article.
 | --- | --- |
 | Last updated | 2026-12-04 |
 | Scope | Current implementation: health, search, ask, race positions, replay |
+| Base URL | Live: `https://undercut-api.nilanjan.xyz`; local: `http://127.0.0.1:8000` |
 | API version | No version prefix; FastAPI app version `0.1.0` |
 
 Undercut is a non-commercial project, not affiliated with Formula 1 or the FIA.
 
 ## Endpoints
 
-Paths are mounted directly, without prefixes. Start the server from `backend/` with
-`uv run undercut serve`; the default base URL is `http://127.0.0.1:8000` (`--port` changes
+Paths are mounted directly, without prefixes. The live API is at
+`https://undercut-api.nilanjan.xyz` (HTTPS only; it serves https://undercut.nilanjan.xyz), e.g.
+`curl https://undercut-api.nilanjan.xyz/health`. The examples on each page use the local server: start it from
+`backend/` with `uv run undercut serve`; the default base URL is `http://127.0.0.1:8000` (`--port` changes
 the port, `--reload` restarts on code changes). Postgres and Redis must be running
 (`docker compose up -d` at the repo root) and `OPENAI_API_KEY` must be set in the repo-root `.env`.
 
@@ -34,8 +37,9 @@ behavioural detail.
 
 ## Identity and availability
 
-There is no authentication. Any caller can use every endpoint. Keep the server local: the
-default listen address is `127.0.0.1`. The only per-caller control is the
+There is no authentication. Any caller can use every endpoint, on the live API too. `uv run undercut serve`
+listens on `127.0.0.1` only; the live API runs in Docker behind a Caddy reverse proxy, which sets the client IP
+the API sees (`X-Forwarded-For`). The only per-caller control is the
 [`/ask` rate limit](ask/ask-question.md#rate-limit-spend-cap-and-caching), keyed by the client IP the server
 sees; a daily spend cap on `/ask` applies to all callers together.
 
@@ -69,7 +73,8 @@ them in a URL.
 - Every operation finishes before its response; there are no queues or background jobs.
 - `HEAD` is not supported: `HEAD /health` returns `405`.
 - CORS: browsers may call the API from the origins in `CORS_ORIGINS` (a JSON list in `.env`;
-  default `["http://localhost:3000"]`, the `web/` dev server), with `GET`/`POST` and a
+  default `["http://localhost:3000"]`, the `web/` dev server; the live API allows
+  `["https://undercut.nilanjan.xyz"]`), with `GET`/`POST` and a
   `Content-Type` header. Other origins get no `Access-Control-Allow-Origin` header, so browsers
   block them; non-browser clients are unaffected.
 - There is no request ID or rate-limit header in responses.
@@ -163,6 +168,7 @@ were checked against the running app on 2026-11-30; the 503s on 2026-12-04.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Live base URL `https://undercut-api.nilanjan.xyz`; its CORS origin and proxy setup. |
 | 2026-12-04 | New endpoint: [/replay](replay/get-replay.md) (OpenF1 incident replays). |
 | 2026-12-04 | New endpoint: [/race-positions](race-positions/get-race-positions.md) (Jolpica lap data). |
 | 2026-12-04 | CORS for the origins in `CORS_ORIGINS` (the `web/` app). |
