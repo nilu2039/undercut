@@ -193,8 +193,9 @@ Open, non-commercial project meant for public use. No F1 logos.
   gpt-5.5 0.96 / 0.94 / 0.95 / 19 / $0.60. mini's misses are mostly dropped rows in consistency answers.
   Full 40 with `--claims`, gpt-5.4 (2 runs): 0.98 / 0.92 / 0.83-0.84, claims 14 in 12 and 8 in 7, 7.5 s,
   $0.96 per run (~2 cents per /ask). vs mini 0.90 / 0.93 / 0.79, 8-11 flags: better doc recall, points
-  within grader noise, same count/"only" errors. Both runs invented lettered item `B10.1.1a` for the
-  media-commitment decisions (keep_known accepts a lettered item when its article is in the context).
+  within grader noise, same count/"only" errors. Both runs said `B10.1.1a` (a real item: press
+  conferences) applies to all the media decisions, but Russell's Mexico case is post-race media, `B10.1.4e`:
+  a lumping error like the counts, not a citation-filter bug.
 - **Evals cost money: say the cost before running one.** A full `eval-answers` run (40 questions, with
   `--claims`) is ~160 calls, ~$1 with gpt-5.4 answers (Dec 4); gpt-5.5 answers cost ~3x more. While
   iterating use a subset: `--only <id or type>` (repeatable, e.g. `--only precedent --only consistency`,
