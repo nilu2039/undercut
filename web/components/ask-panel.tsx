@@ -27,7 +27,7 @@ export function AskPanel({ initialQuestion, intro, aside, home }: {
 
   // Typed and shared-link questions both go through here, so both are counted with their outcome.
   function run(q: string, source: "form" | "shared_link") {
-    track("question_submitted", { source, question_length: q.length });
+    track("question_submitted", { source, question: q, question_length: q.length });
     ask.mutate(q, {
       onSuccess: (data) => track("answer_received", { source, cached: data.cached, cited_decisions: data.cited_decisions.length }),
       onError: (error) => track("answer_failed", { source, status: axios.isAxiosError(error) ? error.response?.status ?? null : null }),
