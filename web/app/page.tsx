@@ -46,12 +46,16 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <div className="kerb" aria-hidden />
       <main className="mx-auto max-w-[760px] px-5 pt-10 pb-12 lg:has-data-landing:max-w-[1240px] lg:has-data-landing:px-8 lg:has-data-split:max-w-[1600px] lg:has-data-split:px-8">
         <header className="flex items-center justify-between font-mono text-xs tracking-widest text-muted-foreground uppercase">
-          <span className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-normal text-foreground normal-case italic">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load clears the asked answer */}
+          <a
+            href="/"
+            className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-normal text-foreground no-underline normal-case italic"
+          >
             <LogoMark size={28} className="ring-1 ring-border rounded-[7px]" />
             <span>
               Under<span className="text-primary">cut</span>
             </span>
-          </span>
+          </a>
           <span className="flex items-center gap-5">
             <span className="flex items-center gap-2">
               <span className="size-2 animate-pulse rounded-full bg-[var(--green)]" aria-hidden />
