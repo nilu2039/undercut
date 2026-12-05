@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AskPanel } from "@/components/ask-panel";
+import { HowItWorks } from "@/components/how-it-works";
 import { LogoMark } from "@/components/logo-mark";
+import { TrackPanel } from "@/components/track-panel";
 
 /** `?q=` from a shared link; the first one if repeated. */
 async function sharedQuestion(searchParams: PageProps<"/">["searchParams"]): Promise<string | undefined> {
@@ -22,13 +24,13 @@ export async function generateMetadata({ searchParams }: PageProps<"/">): Promis
 
 /** Reads `?q=` at request time; the heading and footer around it stay prerendered. */
 async function SharedAsk({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  return <AskPanel initialQuestion={await sharedQuestion(searchParams)} intro={intro} home={home} />;
+  return <AskPanel initialQuestion={await sharedQuestion(searchParams)} intro={intro} aside={<TrackPanel />} home={<HowItWorks />} />;
 }
 
 /** Hero; beside an answer on wide screens it shrinks and drops its explainer to leave room for the ask box. */
 const intro = (
   <>
-    <h1 className="mt-16 font-display text-[clamp(3.5rem,13vw,7rem)] leading-[0.85] font-extrabold uppercase italic lg:group-data-split:mt-8 lg:group-data-split:text-6xl">
+    <h1 className="mt-16 font-display lg:group-data-landing:mt-0 text-[clamp(3.5rem,13vw,7rem)] leading-[0.85] font-extrabold uppercase italic lg:group-data-split:mt-8 lg:group-data-split:text-6xl">
       Was that a <span className="text-primary">penalty?</span>
     </h1>
     <p className="mt-6 max-w-[34rem] text-lg text-muted-foreground lg:group-data-split:hidden">
@@ -38,53 +40,11 @@ const intro = (
   </>
 );
 
-const FEATURES = [
-  {
-    label: "Precedents",
-    title: "Incidents like yours",
-    text: "Every 2026 stewards' decision, searched by what happened: the collisions, track limits and unsafe releases closest to your question.",
-  },
-  {
-    label: "Penalties",
-    title: "Was it consistent?",
-    text: "What each driver got and under which regulation article, side by side, so you can see whether like was punished like.",
-  },
-  {
-    label: "Replays",
-    title: "Watch the incident",
-    text: "The cars on the track map from 10 seconds before to 6 after, with speed, gear, throttle and brake. Race decisions add the lap-by-lap positions.",
-  },
-];
-
-/** The landing under the ask box: what the site does, replays included. Gone once a question is asked. */
-const home = (
-  <section aria-labelledby="what" className="mt-16">
-    <h2 id="what" className="flex items-center gap-2 font-mono text-xs tracking-widest text-flag uppercase">
-      <span className="h-3 w-1 bg-flag" aria-hidden />
-      What you get
-    </h2>
-    <ol className="mt-5 grid gap-3 sm:grid-cols-3">
-      {FEATURES.map((f, i) => (
-        <li key={f.label} className="rounded-xl border bg-card/60 p-4">
-          <p className="font-mono text-xs tracking-widest text-faint uppercase">
-            {String(i + 1).padStart(2, "0")} · {f.label}
-          </p>
-          <h3 className="mt-2 font-display text-2xl leading-tight font-bold uppercase italic">{f.title}</h3>
-          <p className="mt-2 text-sm text-muted-foreground">{f.text}</p>
-        </li>
-      ))}
-    </ol>
-    <p className="mt-6 font-mono text-xs leading-relaxed text-faint">
-      Every answer cites its FIA document numbers and regulation articles, linked to the original PDFs.
-    </p>
-  </section>
-);
-
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <div className="kerb" aria-hidden />
-      <main className="mx-auto max-w-[760px] px-5 pt-10 pb-12 lg:has-data-split:max-w-[1600px] lg:has-data-split:px-8">
+      <main className="mx-auto max-w-[760px] px-5 pt-10 pb-12 lg:has-data-landing:max-w-[1240px] lg:has-data-landing:px-8 lg:has-data-split:max-w-[1600px] lg:has-data-split:px-8">
         <header className="flex items-center justify-between font-mono text-xs tracking-widest text-muted-foreground uppercase">
           <span className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-normal text-foreground normal-case italic">
             <LogoMark size={28} className="ring-1 ring-border rounded-[7px]" />
@@ -112,7 +72,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           </span>
         </header>
 
-        <Suspense fallback={<AskPanel intro={intro} home={home} />}>
+        <Suspense fallback={<AskPanel intro={intro} aside={<TrackPanel />} home={<HowItWorks />} />}>
           <SharedAsk searchParams={searchParams} />
         </Suspense>
 

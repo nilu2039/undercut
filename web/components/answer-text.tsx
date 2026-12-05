@@ -1,5 +1,6 @@
 "use client";
 
+import { articleChip, decisionChip, short } from "@/components/chips";
 import { Toggle } from "@/components/cited-decision";
 import { ReplayPlayer } from "@/components/replay-player";
 import { Badge } from "@/components/ui/badge";
@@ -11,18 +12,9 @@ import { replaySchema, type CitedDecision } from "@/lib/schemas";
 
 type Decisions = Map<string, CitedDecision>;
 
-const chip = "rounded-md px-1.5 py-0 font-mono text-[0.72rem] font-medium";
-const decisionChip = `${chip} bg-link-tint text-[var(--accent)] no-underline hover:bg-primary hover:text-white`;
-export const articleChip = `${chip} bg-accent text-muted-foreground`;
 const INLINE_REFS = 3; // a paragraph with more citations than this folds them into "N sources"
 const COMPACT = 4; // a list longer than this shows one row per case, like a timing table
 const SINGLE = 2; // a list line citing more decisions than this is a total, not one incident
-
-/** "2026/Canadian Grand Prix/98" -> "Canadian GP · 98"; the full ref stays in the tooltip. */
-function short(ref: string): string {
-  const [, event, n] = ref.split("/");
-  return event && n ? `${event.replace(" Grand Prix", " GP")} · ${n}` : ref;
-}
 
 function Ref({ refId, decisions }: { refId: string; decisions: Decisions }) {
   const d = decisions.get(refId);

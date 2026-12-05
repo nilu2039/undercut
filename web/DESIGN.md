@@ -54,6 +54,10 @@ in front.
   above the hero. Keep it faint (white at 4.5 %).
 - **Start lights** (`.lights`, `components/start-lights.tsx`): five reds light one by one while an answer
   loads, with status lines underneath. They replace any spinner.
+- **Track map** (`components/track-canvas.tsx`, landing only): ten cars lapping the British GP outline (a real
+  outline from `track_outlines`, baked in) on a canvas. The pointer pushes cars off line and they turn flag
+  yellow until they settle back. Three cars in the replay series colours, the rest `--muted`; never red. A
+  still frame under `prefers-reduced-motion`.
 - **Motion**: answers and the loader `rise` in (0.5 s). Both turn off under `prefers-reduced-motion`.
 
 ## Logo
@@ -78,13 +82,22 @@ team mark.
 1. Logo lockup (mark + "Under**cut**", the second half red) and the "2026 season" live dot.
 2. Hero: "WAS THAT A **PENALTY?**" and one sentence on what the site does.
 3. Ask box, with three example questions under it ("Try").
-4. On the landing only (no question asked, no `?q=`): "WHAT YOU GET", three cards (Precedents, Penalties,
-   Replays) and a line on citations (`home` in `app/page.tsx`). Replays are named here on purpose: nothing
-   else on the landing says they exist.
+4. On the landing only (no question asked, no `?q=`, `data-landing` on `AskPanel`):
+   - **Track panel** (`components/track-panel.tsx`): the track map in a tall rounded panel, beside the hero from
+     `lg`, under the ask box on phones. Over it, a frosted race-control message about a real decision on that
+     circuit (British GP 71) with an outlined "Ask about it" link: outlined, because the Ask button is the one
+     solid red action.
+   - **How it works** (`components/how-it-works.tsx`): three rows (Precedents, Penalties, Replays), each a
+     heading and a line beside an example exchange: the question as a right-hand bubble, a shortened
+     "Stewards' verdict" with real decision chips linked to the FIA PDFs, and "Ask this for real". The
+     examples are real 2026 decisions; check them against the database when you change them. Replays are
+     named here on purpose: nothing else on the landing says they exist.
 5. Start lights while waiting, then the answer card.
 6. Footer: the model may be wrong, guidelines are not regulations, not affiliated, data sources.
 
-**Wide screens.** Before a question it stays one 760 px column. Once a question is asked (`data-split` on
+**Wide screens.** Before a question, from `lg` the landing is 1240 px wide: hero and ask box on the left, the
+track panel on the right, "How it works" under both. Without the landing (a phone, or a shared link loading)
+it is one 760 px column. Once a question is asked (`data-split` on
 `AskPanel`), from `lg` (1024 px) the page widens to 1600 px and splits into panes so the answer is on screen
 without scrolling past the hero: a sticky 22 rem left pane (smaller headline, explainer hidden, ask box and
 examples) and the answer on the right. From `2xl` (1536 px) the answer card splits again: answer text on the

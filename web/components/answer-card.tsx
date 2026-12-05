@@ -1,4 +1,5 @@
-import { AnswerText, articleChip } from "@/components/answer-text";
+import { AnswerText } from "@/components/answer-text";
+import { articleChip } from "@/components/chips";
 import { CitedDecision, Toggle } from "@/components/cited-decision";
 import { LeadReplay } from "@/components/lead-replay";
 import { ShareBar } from "@/components/share-bar";
