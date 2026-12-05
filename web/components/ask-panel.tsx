@@ -1,10 +1,12 @@
 "use client";
 
+import axios from "axios";
 import { useEffect, useRef, type ReactNode } from "react";
 import { AnswerCard } from "@/components/answer-card";
 import { AskForm } from "@/components/ask-form";
 import { StartLights } from "@/components/start-lights";
 import { useAsk } from "@/hooks/use-ask";
+import { track } from "@/lib/analytics";
 import { errorMessage } from "@/lib/api";
 import { questionSchema } from "@/lib/schemas";
 
@@ -21,16 +23,26 @@ export function AskPanel({ initialQuestion, intro, home }: {
   const ask = useAsk();
   const asked = useRef(false);
 
+  // Typed and shared-link questions both go through here, so both are counted with their outcome.
+  function run(q: string, source: "form" | "shared_link") {
+    track("question_submitted", { source, question_length: q.length });
+    ask.mutate(q, {
+      onSuccess: (data) => track("answer_received", { source, cached: data.cached, cited_decisions: data.cited_decisions.length }),
+      onError: (error) => track("answer_failed", { source, status: axios.isAxiosError(error) ? error.response?.status ?? null : null }),
+    });
+  }
+
   function onAsk(q: string) {
     window.history.replaceState(null, "", `/?q=${encodeURIComponent(q)}`);
-    ask.mutate(q);
+    run(q, "form");
   }
 
   useEffect(() => {
     const q = questionSchema.safeParse(initialQuestion);
     if (asked.current || !q.success) return; // the ref stops Strict Mode's second run asking twice
     asked.current = true;
-    ask.mutate(q.data);
+    run(q.data, "shared_link");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page load (the ref); `run` is new every render
   }, [initialQuestion, ask]);
 
   return (

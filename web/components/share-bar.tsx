@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 
 /** Copy a link that re-asks this question (`/?q=`), or post it on X. */
 export function ShareBar({ question }: { question: string }) {
@@ -11,6 +12,7 @@ export function ShareBar({ question }: { question: string }) {
 
   async function copy() {
     await navigator.clipboard.writeText(url);
+    track("share_link_copied");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -22,7 +24,15 @@ export function ShareBar({ question }: { question: string }) {
         {copied ? "Link copied" : "Copy link"}
       </Button>
       <Button asChild size="sm" className="rounded-full font-mono text-xs">
-        <a href={post} target="_blank" rel="noreferrer" className="text-white no-underline">Post on X</a>
+        <a
+          href={post}
+          target="_blank"
+          rel="noreferrer"
+          className="text-white no-underline"
+          onClick={() => track("answer_shared_on_x")}
+        >
+          Post on X
+        </a>
       </Button>
     </div>
   );
