@@ -242,6 +242,10 @@ From `web/`: `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`.
 - Incident positions and car data: [OpenF1](https://openf1.org).
 - Race lap positions: [Jolpica](https://github.com/jolpica/jolpica-f1) (Ergast-compatible).
 
+## License
+
+Code: [MIT](LICENSE). The FIA documents and third-party data it reads keep their own terms.
+
 ---
 
 <sub>Non-commercial project. Not affiliated with, endorsed by, or connected to Formula 1, the FIA, or
