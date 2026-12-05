@@ -12,6 +12,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+      ASK_DAILY_SPEND_CAP_USD: ${ASK_DAILY_SPEND_CAP_USD:-2}
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

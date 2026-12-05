@@ -177,8 +177,8 @@ The live site runs the API on a VPS and the front end on Vercel.
 **API.** It runs on a VPS with Docker: [`compose.prod.yaml`](compose.prod.yaml) starts the API, Postgres and
 Redis without publishing any ports. A Caddy reverse proxy, shared with other apps on the server, reaches the
 API over an external Docker network called `web` (alias `undercut-api`) and gets its HTTPS certificate
-automatically. The server keeps its own `.env` with `POSTGRES_PASSWORD`, `OPENAI_API_KEY` and `CORS_ORIGINS`
-(a JSON list holding the site's origin). [`deploy.sh`](deploy.sh) does the updates:
+automatically. The server keeps its own `.env` with `POSTGRES_PASSWORD`, `OPENAI_API_KEY`, `CORS_ORIGINS`
+(a JSON list holding the site's origin) and optionally `ASK_DAILY_SPEND_CAP_USD` (dollars a day, default 2). [`deploy.sh`](deploy.sh) does the updates:
 
 ```bash
 ./deploy.sh          # code: copy backend/ to the server, rebuild, restart, check /health

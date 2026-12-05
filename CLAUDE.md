@@ -36,7 +36,8 @@ Open, non-commercial project meant for public use. No F1 logos.
   `npm run lint`, `npx tsc --noEmit`, `npm test` (`lib/*.test.mjs`), `npm run build`. Read `web/AGENTS.md`
   first: this Next.js version differs from older docs (bundled docs in `node_modules/next/dist/docs/`).
 - Deploy: `backend/Dockerfile` + `compose.prod.yaml` (api, postgres, redis; no published ports) on the VPS (`ssh hushmark`,
-  `~/undercut`, rsynced, not a git clone; `.env` there has `POSTGRES_PASSWORD`, `OPENAI_API_KEY`, `CORS_ORIGINS`).
+  `~/undercut`, rsynced, not a git clone; `.env` there has `POSTGRES_PASSWORD`, `OPENAI_API_KEY`, `CORS_ORIGINS`, `ASK_DAILY_SPEND_CAP_USD=4`; compose passes
+  only the variables it lists).
   HTTPS via the shared Caddy in `~/proxy` (serves every app on the VPS over the external `web` network; the API's
   alias there is `undercut-api`) at `undercut-api.nilanjan.xyz`. Update with `./deploy.sh` (code: rsync, rebuild,
   health check); `./deploy.sh --data` also replaces the server's database with the local one (one transaction) and
