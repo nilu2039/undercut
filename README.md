@@ -45,7 +45,7 @@ them so you don't have to.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/landing.png" alt="Landing page: Was that a penalty? with the question box"></td>
+<td width="50%"><img src="docs/media/landing.png" alt="Landing page: Was that a penalty? with the question box, example questions and a live track map"></td>
 <td width="50%"><img src="docs/media/answer-text.png" alt="An answer with inline citations to the decision and article, the sources list and share buttons"></td>
 </tr>
 <tr>
@@ -54,7 +54,7 @@ them so you don't have to.
 </tr>
 </table>
 
-<img src="docs/media/answer.png" alt="Incident replay: track map with both cars, speed trace and telemetry table">
+<img src="docs/media/answer.png" alt="Stewards' verdict opening with the incident replay: track map with both cars, speed trace and telemetry table">
 
 ## What's inside
 
